@@ -10,7 +10,9 @@ import {
   registerBuildingFacadeTextures,
 } from "@/components/map/buildingTextures";
 import {
+  type BoundsBox,
   DEFAULT_UNMEASURED_WALL_H,
+  isGeometryNearBounds,
   type RawBuildingInput,
   sculptBuildingBatch,
 } from "@/components/map/buildingSculptor";
@@ -517,23 +519,48 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
   }
 }
 
+const lastSculptSignature = new WeakMap<MapLibreMap, string>();
+
 /**
- * Queries real loaded Overture & OSM building polygons in the viewport and
- * updates the sculpted 3D architectural roof, cornice, parapet & penthouse layer.
+ * Returns true only for real building vector tile sources (Overture or OSM basemap
+ * building source), ignoring fleet GeoJSON updates so sculpting never loops.
+ */
+export function isBuildingTileSource(map: MapLibreMap, sourceId?: string): boolean {
+  if (!sourceId) return false;
+  if (sourceId === OVERTURE_BUILDINGS_SOURCE_ID) return true;
+  const styleLayers = map.getStyle()?.layers;
+  const osmRef = styleLayers ? detectBuildingSource(styleLayers) : null;
+  return Boolean(osmRef && osmRef.source === sourceId);
+}
+
+/**
+ * Queries real loaded Overture & OSM building polygons inside the visible viewport
+ * and updates the sculpted 3D architectural roof, cornice, parapet & penthouse layer.
  */
 export function refreshSculptedRealBuildings(map: MapLibreMap, enabled = true): void {
   try {
     const source = map.getSource(SCULPTED_ROOFS_SOURCE_ID) as GeoJSONSource | undefined;
     if (!source) return;
 
-    if (!enabled || map.getZoom() < 13.9) {
-      if (!enabled) {
+    const zoom = map.getZoom();
+    if (!enabled || zoom < 14.2) {
+      if (!enabled && lastSculptSignature.get(map) !== "off") {
+        lastSculptSignature.set(map, "off");
         source.setData({ type: "FeatureCollection", features: [] });
       }
       return;
     }
 
+    const mapBounds = map.getBounds();
+    const bounds: BoundsBox = {
+      west: mapBounds.getWest(),
+      south: mapBounds.getSouth(),
+      east: mapBounds.getEast(),
+      north: mapBounds.getNorth(),
+    };
+
     const rawInputs: RawBuildingInput[] = [];
+    let overtureCount = 0;
 
     if (map.getSource(OVERTURE_BUILDINGS_SOURCE_ID)) {
       const overtureFeatures = map.querySourceFeatures(OVERTURE_BUILDINGS_SOURCE_ID, {
@@ -541,7 +568,8 @@ export function refreshSculptedRealBuildings(map: MapLibreMap, enabled = true): 
         filter: ["!=", ["get", "has_parts"], true],
       });
       for (const f of overtureFeatures) {
-        if (!f.geometry) continue;
+        if (!f.geometry || !isGeometryNearBounds(f.geometry, bounds)) continue;
+        overtureCount++;
         rawInputs.push({
           id: f.id,
           geometry: f.geometry,
@@ -551,25 +579,31 @@ export function refreshSculptedRealBuildings(map: MapLibreMap, enabled = true): 
       }
     }
 
-    const styleLayers = map.getStyle()?.layers;
-    const osmRef = styleLayers ? detectBuildingSource(styleLayers) : null;
-    if (osmRef && map.getSource(osmRef.source)) {
-      const osmFeatures = map.querySourceFeatures(osmRef.source, {
-        sourceLayer: osmRef.sourceLayer,
-      });
-      for (const f of osmFeatures) {
-        if (!f.geometry) continue;
-        rawInputs.push({
-          id: f.id,
-          geometry: f.geometry,
-          properties: (f.properties ?? {}) as Record<string, unknown>,
-          sourceHint: "osm",
+    if (overtureCount < 24) {
+      const styleLayers = map.getStyle()?.layers;
+      const osmRef = styleLayers ? detectBuildingSource(styleLayers) : null;
+      if (osmRef && map.getSource(osmRef.source)) {
+        const osmFeatures = map.querySourceFeatures(osmRef.source, {
+          sourceLayer: osmRef.sourceLayer,
         });
+        for (const f of osmFeatures) {
+          if (!f.geometry || !isGeometryNearBounds(f.geometry, bounds)) continue;
+          rawInputs.push({
+            id: f.id,
+            geometry: f.geometry,
+            properties: (f.properties ?? {}) as Record<string, unknown>,
+            sourceHint: "osm",
+          });
+        }
       }
     }
 
     const center = map.getCenter();
-    const sculpted = sculptBuildingBatch(rawInputs, [center.lng, center.lat]);
+    const sig = `${Math.round(center.lng * 2500)}:${Math.round(center.lat * 2500)}:${Math.round(zoom * 4)}:${rawInputs.length}:1`;
+    if (lastSculptSignature.get(map) === sig) return;
+    lastSculptSignature.set(map, sig);
+
+    const sculpted = sculptBuildingBatch(rawInputs, [center.lng, center.lat], bounds);
     source.setData(sculpted);
   } catch {
     // Source queries can fail transiently during style swaps

@@ -26,11 +26,11 @@ export function useUserLocation(): { requestLocation: (manual?: boolean) => void
 
     useFleetStore.getState().setGeoStatus("requesting");
 
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const coords: [number, number] = [pos.coords.longitude, pos.coords.latitude];
-        const state = useFleetStore.getState();
-        state.applyRealLocation(coords, pos.coords.accuracy, true, manual);
+    const applyFix = (pos: GeolocationPosition, isInitialFix: boolean) => {
+      const coords: [number, number] = [pos.coords.longitude, pos.coords.latitude];
+      const state = useFleetStore.getState();
+      state.applyRealLocation(coords, pos.coords.accuracy, isInitialFix, manual && isInitialFix);
+      if (isInitialFix) {
         const updated = useFleetStore.getState().userGeo;
         if (updated) {
           const cityName = localizeCityName(updated.nearestCityId, state.locale);
@@ -48,7 +48,12 @@ export function useUserLocation(): { requestLocation: (manual?: boolean) => void
             );
           }
         }
-      },
+      }
+    };
+
+    // Fast coarse initial fix (< 300ms cached/network lock) while watchPosition refines high accuracy
+    navigator.geolocation.getCurrentPosition(
+      (pos) => applyFix(pos, true),
       (err) => {
         const denied = err.code === err.PERMISSION_DENIED;
         useFleetStore.getState().setGeoStatus(denied ? "denied" : "unavailable");
@@ -57,15 +62,12 @@ export function useUserLocation(): { requestLocation: (manual?: boolean) => void
           toast(denied ? s.gpsDenied : s.gpsUnavailable, { tone: "warn" });
         }
       },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 },
+      { enableHighAccuracy: false, timeout: 2500, maximumAge: 120000 },
     );
 
     if (watchIdRef.current === null) {
       watchIdRef.current = navigator.geolocation.watchPosition(
-        (pos) => {
-          const coords: [number, number] = [pos.coords.longitude, pos.coords.latitude];
-          useFleetStore.getState().applyRealLocation(coords, pos.coords.accuracy, false);
-        },
+        (pos) => applyFix(pos, false),
         () => {
           // Keep last known position or simulation mode silently
         },

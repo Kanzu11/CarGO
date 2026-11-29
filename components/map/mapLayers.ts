@@ -44,6 +44,7 @@ export const ROUTE_CASING_LAYER_ID = "cargo-route-casing";
 export const ROUTE_MAIN_LAYER_ID = "cargo-route-main";
 export const ROUTE_ARROWS_LAYER_ID = "cargo-route-arrows";
 export const FLEET_SPRITES_LAYER_ID = "cargo-fleet-sprites-layer";
+export const FLEET_HIT_LAYER_ID = "cargo-fleet-hit-layer";
 export const FLEET_3D_LAYER_ID = "cargo-fleet-3d-layer";
 export const USER_ACCURACY_LAYER_ID = "cargo-user-accuracy-layer";
 export const USER_ACCURACY_BORDER_LAYER_ID = "cargo-user-accuracy-border";
@@ -260,9 +261,10 @@ export function ensureCargoLayers(
         id: FLEET_3D_LAYER_ID,
         type: "fill-extrusion",
         source: FLEET_3D_SOURCE_ID,
-        minzoom: 12.5,
+        minzoom: 11.5,
         layout: {
           visibility: is3d ? "visible" : "none",
+          "fill-extrusion-rounded-corner-distance": 0.12,
         },
         paint: {
           "fill-extrusion-color": ["get", "color"],
@@ -282,7 +284,7 @@ export function ensureCargoLayers(
       type: "symbol",
       source: FLEET_POINTS_SOURCE_ID,
       layout: {
-        visibility: "visible",
+        visibility: is3d ? "none" : "visible",
         "icon-image": ["get", "spriteKey"],
         "icon-rotate": ["get", "bearing"],
         "icon-rotation-alignment": "map",
@@ -307,6 +309,22 @@ export function ensureCargoLayers(
       },
       paint: {
         "icon-opacity": 1,
+      },
+    });
+  }
+
+  if (!map.getLayer(FLEET_HIT_LAYER_ID)) {
+    map.addLayer({
+      id: FLEET_HIT_LAYER_ID,
+      type: "circle",
+      source: FLEET_POINTS_SOURCE_ID,
+      layout: {
+        visibility: "visible",
+      },
+      paint: {
+        "circle-radius": 16,
+        "circle-color": "#09090B",
+        "circle-opacity": 0.01,
       },
     });
   }
@@ -450,6 +468,7 @@ export function syncLandmarkLabelTheme(map: MapLibreMap, styleMode: MapStyleMode
 
 export function syncFleetLayerMode(map: MapLibreMap, is3d: boolean): void {
   const vis3d = is3d ? "visible" : "none";
+  const vis2d = is3d ? "none" : "visible";
   if (map.getLayer(PINS_3D_STEM_LAYER_ID)) {
     map.setLayoutProperty(PINS_3D_STEM_LAYER_ID, "visibility", vis3d);
   }
@@ -457,7 +476,10 @@ export function syncFleetLayerMode(map: MapLibreMap, is3d: boolean): void {
     map.setLayoutProperty(FLEET_3D_LAYER_ID, "visibility", vis3d);
   }
   if (map.getLayer(FLEET_SPRITES_LAYER_ID)) {
-    map.setLayoutProperty(FLEET_SPRITES_LAYER_ID, "visibility", "visible");
+    map.setLayoutProperty(FLEET_SPRITES_LAYER_ID, "visibility", vis2d);
+  }
+  if (map.getLayer(FLEET_HIT_LAYER_ID)) {
+    map.setLayoutProperty(FLEET_HIT_LAYER_ID, "visibility", "visible");
   }
 }
 

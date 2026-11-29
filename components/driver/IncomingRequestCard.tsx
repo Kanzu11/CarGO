@@ -57,19 +57,19 @@ export function IncomingRequestCard({ offer }: IncomingRequestCardProps) {
       </div>
 
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-1.5">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
             <StatusDot tone="warn" pulse size={8} />
             <span className="text-[12px] font-semibold uppercase tracking-wide text-ink">
               {s.newRequest}
             </span>
             <span className="num text-[12px] text-muted">· {remainingSec}s</span>
           </div>
-          <div className="mt-1 flex items-center gap-1.5">
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <Badge tone={offer.payment === "telebirr" ? "live" : "neutral"}>
               {localizePayment(offer.payment, locale)}
             </Badge>
-            <span className="num text-[12px] text-muted">
+            <span className="num truncate text-[12px] text-muted">
               {offer.pickupDistanceKm.toFixed(1)} km {s.away} · {offer.tripDistanceKm.toFixed(1)} km{" "}
               {s.tripSuffix}
             </span>

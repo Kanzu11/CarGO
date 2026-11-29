@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Download, PanelLeftClose, PanelLeftOpen, Smartphone } from "lucide-react";
 import { useCallback, useMemo } from "react";
-import { Wordmark } from "@/components/brand/Wordmark";
+import { BrandMark, Wordmark } from "@/components/brand/Wordmark";
 import { KpiStrip } from "@/components/dispatch/KpiStrip";
 import { HydrationGate } from "@/components/system/HydrationGate";
 import { Icon } from "@/components/ui/Icon";
@@ -61,9 +61,9 @@ export function OpsTopBar() {
   }, [cityId, vehicles, trips]);
 
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line bg-canvas px-3">
+    <header className="flex h-12 shrink-0 items-center justify-between gap-1.5 border-b border-line bg-canvas px-2 sm:gap-2 sm:px-3">
       {/* Left: sidebar toggle, CarGo Ops wordmark, City switcher */}
-      <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
         <button
           type="button"
           onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
@@ -73,13 +73,15 @@ export function OpsTopBar() {
           <Icon icon={sidebarCollapsed ? PanelLeftOpen : PanelLeftClose} size={15} />
         </button>
 
-        <HydrationGate fallback={<Wordmark suffix="Ops" />}>
-          <Wordmark suffix={s.opsSuffix} />
+        <BrandMark size={22} className="sm:hidden" />
+
+        <HydrationGate fallback={<Wordmark suffix="Ops" className="hidden sm:inline-flex" />}>
+          <Wordmark suffix={s.opsSuffix} className="hidden sm:inline-flex" />
         </HydrationGate>
 
         <HydrationGate
           fallback={
-            <span className="inline-flex h-8 items-center rounded-lg border border-line px-2.5 text-[13px] font-medium text-ink">
+            <span className="inline-flex h-8 items-center rounded-lg border border-line px-2 text-[12px] font-medium text-ink sm:px-2.5 sm:text-[13px]">
               Addis Ababa
             </span>
           }
@@ -90,7 +92,7 @@ export function OpsTopBar() {
             value={cityId}
             onChange={setCity}
             options={cityOptions}
-            className="w-[116px] sm:w-[132px]"
+            className="w-[102px] sm:w-[132px]"
           />
         </HydrationGate>
       </div>
@@ -99,7 +101,7 @@ export function OpsTopBar() {
       <KpiStrip className="hidden xl:inline-flex" />
 
       {/* Right: CSV export, Simulate Traffic switch, LocaleToggle, and Mobile App link */}
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <HydrationGate fallback={null}>
           <button
             type="button"
@@ -112,12 +114,26 @@ export function OpsTopBar() {
             <span>{s.exportCsv}</span>
           </button>
 
+          <button
+            type="button"
+            onClick={() => setTrafficEnabled(!trafficEnabled)}
+            aria-pressed={trafficEnabled}
+            className={
+              trafficEnabled
+                ? "inline-flex h-8 items-center rounded-lg border border-live bg-live px-2 text-[11px] font-medium text-white sm:hidden"
+                : "inline-flex h-8 items-center rounded-lg border border-line bg-canvas px-2 text-[11px] font-medium text-ink sm:hidden"
+            }
+          >
+            {s.trafficShort}
+          </button>
+
           <Switch
             size="sm"
             tone="live"
             checked={trafficEnabled}
             onChange={setTrafficEnabled}
             label={s.simulateTraffic}
+            className="hidden sm:inline-flex"
           />
         </HydrationGate>
 
@@ -125,7 +141,7 @@ export function OpsTopBar() {
 
         <Link
           href="/"
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-canvas px-2.5 text-[13px] font-medium text-ink hover:bg-surface"
+          className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-canvas px-2 text-[12px] font-medium text-ink hover:bg-surface sm:gap-1.5 sm:px-2.5 sm:text-[13px]"
         >
           <Icon icon={Smartphone} size={14} />
           <span className="hidden sm:inline">{s.mobileApp}</span>

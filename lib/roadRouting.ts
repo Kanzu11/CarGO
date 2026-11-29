@@ -4,7 +4,7 @@ import type { CityId, LngLat } from "@/types/fleet";
 
 export const OSRM_ROUTE_BASE_URL = "https://router.project-osrm.org/route/v1/driving";
 const MAX_CACHE_ENTRIES = 200;
-const OSRM_TIMEOUT_MS = 5000;
+const OSRM_TIMEOUT_MS = 2200;
 
 export interface RealRoadRoute {
   coords: LngLat[];

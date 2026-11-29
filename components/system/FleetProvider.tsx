@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import { useFleetConnection } from "@/hooks/useFleetConnection";
+import { CITIES } from "@/lib/cities";
+import { registerCargoServiceWorker, warmNearbyMapArea } from "@/lib/pwaCache";
 import { useFleetStore } from "@/store/useFleetStore";
 
 /**
@@ -35,6 +37,18 @@ export function isBrowserExtensionError(info: {
 export function FleetProvider({ children }: { children: React.ReactNode }) {
   useFleetConnection();
   const locale = useFleetStore((s) => s.locale);
+  const cityId = useFleetStore((s) => s.cityId);
+  const pickupCoords = useFleetStore((s) => s.pickup.coords);
+
+  useEffect(() => {
+    registerCargoServiceWorker();
+  }, []);
+
+  useEffect(() => {
+    const cityCenter = CITIES[cityId].center;
+    warmNearbyMapArea(cityCenter);
+    warmNearbyMapArea(pickupCoords);
+  }, [cityId, pickupCoords]);
 
   useEffect(() => {
     document.documentElement.lang = locale;

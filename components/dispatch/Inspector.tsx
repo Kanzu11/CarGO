@@ -56,13 +56,13 @@ export function Inspector({ vehicle }: InspectorProps) {
   return (
     <aside
       aria-label={`Telemetry inspector for ${vehicle.id}`}
-      className="flex h-full w-full flex-col overflow-hidden border-l border-line bg-canvas md:w-[340px] md:shrink-0"
+      className="flex h-full w-full flex-col overflow-hidden bg-canvas md:w-[340px] md:shrink-0 md:border-l md:border-line"
     >
       {/* Header */}
       <div className="shrink-0 space-y-2 border-b border-line p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <StatusDot
                 tone={tones.dot}
                 pulse={vehicle.status === "alert" || vehicle.status === "on_trip"}

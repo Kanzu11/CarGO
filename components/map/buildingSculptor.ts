@@ -2,9 +2,17 @@ import type { Feature, FeatureCollection, Geometry, Polygon, Position } from "ge
 import type { LngLat } from "@/types/fleet";
 
 export const DEFAULT_UNMEASURED_WALL_H = 6.8;
-const MAX_SCULPTED_BUILDINGS = 450;
+const MAX_SCULPTED_BUILDINGS = 180;
 const DEDUPE_GRID_DEG = 0.00004; // ~4.4m at Ethiopian latitudes
 const EARTH_M_PER_DEG_LAT = 111_320;
+const BOUNDS_PAD_DEG = 0.001;
+
+export interface BoundsBox {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+}
 
 export interface RawBuildingInput {
   id?: string | number;
@@ -626,12 +634,49 @@ export function sculptRealBuildingFeature(raw: RawBuildingInput): SculptedFeatur
 }
 
 /**
+ * Fast bounding-box pre-filter (~110m padded) so offscreen tile geometries
+ * are skipped before computing centroids or extruded geometry.
+ */
+export function isGeometryNearBounds(geom: Geometry, bounds: BoundsBox): boolean {
+  let ring: Position[] | undefined;
+  if (geom.type === "Polygon") {
+    ring = geom.coordinates[0];
+  } else if (geom.type === "MultiPolygon") {
+    ring = geom.coordinates[0]?.[0];
+  }
+  if (!ring || ring.length === 0) return false;
+
+  const w = bounds.west - BOUNDS_PAD_DEG;
+  const e = bounds.east + BOUNDS_PAD_DEG;
+  const s = bounds.south - BOUNDS_PAD_DEG;
+  const n = bounds.north + BOUNDS_PAD_DEG;
+
+  const first = ring[0];
+  if (first && typeof first[0] === "number" && typeof first[1] === "number") {
+    if (first[0] >= w && first[0] <= e && first[1] >= s && first[1] <= n) {
+      return true;
+    }
+  }
+
+  for (let i = 1; i < ring.length; i++) {
+    const pt = ring[i];
+    if (pt && typeof pt[0] === "number" && typeof pt[1] === "number") {
+      if (pt[0] >= w && pt[0] <= e && pt[1] >= s && pt[1] <= n) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
  * Deduplicates overlapping Overture + OSM real footprints on a ~4.4m centroid grid,
- * sorts nearest-first to the viewport center, caps at 450 real buildings, and sculpts them.
+ * sorts nearest-first to the viewport center, caps at 180 real buildings, and sculpts them.
  */
 export function sculptBuildingBatch(
   inputs: RawBuildingInput[],
   viewportCenter: LngLat,
+  bounds?: BoundsBox,
 ): FeatureCollection<Polygon, SculptedFeature["properties"]> {
   interface Candidate {
     raw: RawBuildingInput;
@@ -642,6 +687,7 @@ export function sculptBuildingBatch(
   const deduped = new Map<string, Candidate>();
 
   for (const raw of inputs) {
+    if (bounds && !isGeometryNearBounds(raw.geometry, bounds)) continue;
     const ring = extractPrimaryRing(raw.geometry);
     if (!ring || ring.length < 4) continue;
 

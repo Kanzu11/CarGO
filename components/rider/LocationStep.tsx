@@ -101,15 +101,15 @@ export function LocationStep({ onRequestGps }: LocationStepProps) {
         )}
       >
         <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <span
               className={cn(
                 "h-2.5 w-2.5 shrink-0 rounded-full border-2 bg-canvas",
                 locationSource === "real" ? "border-live" : "border-brand",
               )}
             />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                 <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
                   {s.pickupLabel}
                 </p>
@@ -143,7 +143,7 @@ export function LocationStep({ onRequestGps }: LocationStepProps) {
               aria-pressed={locationSource === "real"}
               title={geoStatus === "requesting" ? s.locating : s.liveGpsBadge}
               className={cn(
-                "inline-flex h-6 items-center gap-1 rounded-[6px] px-2 text-[11px] font-medium transition-colors",
+                "inline-flex h-6 items-center gap-1 rounded-[6px] px-1.5 text-[10px] font-medium transition-colors sm:px-2 sm:text-[11px]",
                 locationSource === "real"
                   ? "bg-live text-white"
                   : "text-muted hover:text-ink",
@@ -158,7 +158,7 @@ export function LocationStep({ onRequestGps }: LocationStepProps) {
               aria-pressed={locationSource === "simulated"}
               title={s.simulatedBadge}
               className={cn(
-                "inline-flex h-6 items-center gap-1 rounded-[6px] px-2 text-[11px] font-medium transition-colors",
+                "inline-flex h-6 items-center gap-1 rounded-[6px] px-1.5 text-[10px] font-medium transition-colors sm:px-2 sm:text-[11px]",
                 locationSource === "simulated"
                   ? "bg-brand text-white"
                   : "text-muted hover:text-ink",
@@ -184,10 +184,10 @@ export function LocationStep({ onRequestGps }: LocationStepProps) {
                 : "border-line bg-canvas hover:bg-surface",
             )}
           >
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <span className="h-2.5 w-2.5 shrink-0 rounded-[2px] bg-live" />
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                   <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
                     {s.destinationLabel}
                   </p>

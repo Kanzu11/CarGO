@@ -65,14 +65,18 @@ export function Button({
     >
       {loading ? (
         <span
-          className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-current border-r-transparent"
+          className="inline-block h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-[1.5px] border-current border-r-transparent"
           aria-hidden
         />
       ) : (
-        leadingIcon && <Icon icon={leadingIcon} size={iconSize[size]} />
+        leadingIcon && <Icon icon={leadingIcon} size={iconSize[size]} className="shrink-0" />
       )}
-      {children}
-      {trailingIcon && !loading && <Icon icon={trailingIcon} size={iconSize[size]} />}
+      {children !== undefined && children !== null && (
+        <span className="min-w-0 truncate">{children}</span>
+      )}
+      {trailingIcon && !loading && (
+        <Icon icon={trailingIcon} size={iconSize[size]} className="shrink-0" />
+      )}
     </button>
   );
 }

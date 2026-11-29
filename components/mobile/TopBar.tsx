@@ -46,13 +46,13 @@ export function TopBar() {
   );
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 pt-safe px-3 pt-2.5 md:right-auto md:w-[440px]">
-      <div className="pointer-events-auto flex h-12 items-center justify-between gap-1.5 rounded-lg border border-line bg-canvas px-2">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <BrandMark size={22} />
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 px-2 pt-2 pt-safe sm:px-3 sm:pt-2.5 md:right-auto md:w-[440px]">
+      <div className="pointer-events-auto flex h-12 items-center justify-between gap-1 rounded-lg border border-line bg-canvas px-1.5 sm:gap-1.5 sm:px-2">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+          <BrandMark size={20} className="sm:h-[22px] sm:w-[22px]" />
           <HydrationGate
             fallback={
-              <span className="inline-flex h-8 items-center rounded-lg border border-line px-2.5 text-[13px] font-medium text-ink">
+              <span className="inline-flex h-8 items-center rounded-lg border border-line px-2 text-[12px] font-medium text-ink sm:px-2.5 sm:text-[13px]">
                 Addis Ababa
               </span>
             }
@@ -63,12 +63,12 @@ export function TopBar() {
               value={cityId}
               onChange={setCity}
               options={cityOptions}
-              className="w-[100px] sm:w-[114px]"
+              className="w-[92px] sm:w-[116px]"
             />
           </HydrationGate>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex min-w-0 shrink-0 items-center gap-1">
           <HydrationGate
             fallback={
               <div className="inline-flex h-8 w-[108px] rounded-lg border border-line bg-surface" />

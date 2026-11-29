@@ -51,6 +51,8 @@ export function useAnimatedFleetLayer({
     let rafId = 0;
     let lastTs = performance.now();
     let lastPulseTs = 0;
+    let last3dTs = 0;
+    let lastHitPointsTs = 0;
     let slowAccumMs = 0;
     let downgraded = false;
 
@@ -125,14 +127,22 @@ export function useAnimatedFleetLayer({
           });
         }
 
-        const pointsSource = map.getSource(FLEET_POINTS_SOURCE_ID) as GeoJSONSource | undefined;
-        if (pointsSource) {
-          pointsSource.setData(buildFleetPointFeatureCollection(interpolated));
+        const is3d = state.map3dEnabled;
+
+        if (!is3d || ts - lastHitPointsTs >= 120) {
+          lastHitPointsTs = ts;
+          const pointsSource = map.getSource(FLEET_POINTS_SOURCE_ID) as GeoJSONSource | undefined;
+          if (pointsSource) {
+            pointsSource.setData(buildFleetPointFeatureCollection(interpolated));
+          }
         }
 
-        const fleet3dSource = map.getSource(FLEET_3D_SOURCE_ID) as GeoJSONSource | undefined;
-        if (fleet3dSource) {
-          fleet3dSource.setData(buildFleet3dFeatureCollection(interpolated));
+        if (is3d && ts - last3dTs >= 32) {
+          last3dTs = ts;
+          const fleet3dSource = map.getSource(FLEET_3D_SOURCE_ID) as GeoJSONSource | undefined;
+          if (fleet3dSource) {
+            fleet3dSource.setData(buildFleet3dFeatureCollection(interpolated, map.getZoom()));
+          }
         }
       }
 

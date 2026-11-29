@@ -14,11 +14,15 @@ import { isActiveTripPhase } from "@/lib/tripMachine";
 import { useFleetStore } from "@/store/useFleetStore";
 import type { Tier, VehicleStatusFilter } from "@/types/fleet";
 
+export interface FleetSidebarProps {
+  onCloseMobile?: () => void;
+}
+
 /**
  * 320px collapsible left fleet sidebar for `/dispatch` with tier tabs,
  * live operational status filters, and instant search.
  */
-export function FleetSidebar() {
+export function FleetSidebar({ onCloseMobile }: FleetSidebarProps = {}) {
   const locale = useFleetStore((s) => s.locale);
   const vehicles = useFleetStore((s) => s.vehicles);
   const trips = useFleetStore((s) => s.trips);
@@ -71,8 +75,26 @@ export function FleetSidebar() {
   return (
     <aside
       aria-label="Fleet directory"
-      className="flex h-full w-[320px] shrink-0 flex-col overflow-hidden border-r border-line bg-canvas"
+      className="flex h-full w-[min(88vw,320px)] shrink-0 flex-col overflow-hidden border-r border-line bg-canvas md:w-[320px]"
     >
+      {onCloseMobile && (
+        <div className="flex shrink-0 items-center justify-between border-b border-line bg-surface px-3 py-2 md:hidden">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-[12px] font-semibold uppercase tracking-wide text-ink">
+              {s.fleetUnits}
+            </span>
+            <Badge className="num">{vehicles.length}</Badge>
+          </div>
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close fleet sidebar"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-ink hover:bg-surface"
+          >
+            <Icon icon={X} size={15} />
+          </button>
+        </div>
+      )}
       <HydrationGate
         fallback={
           <div className="space-y-2 border-b border-line p-2.5">
@@ -99,7 +121,7 @@ export function FleetSidebar() {
                   aria-selected={active}
                   onClick={() => setTierFilter(tab.value)}
                   className={cn(
-                    "h-7 rounded-[6px] px-1 text-[11px] font-medium transition-colors",
+                    "h-7 min-w-0 truncate rounded-[6px] px-1 text-[11px] font-medium transition-colors",
                     active ? "bg-brand text-white" : "text-muted hover:text-ink",
                   )}
                 >
@@ -123,7 +145,7 @@ export function FleetSidebar() {
                   aria-pressed={active}
                   onClick={() => setStatusFilter(item.value)}
                   className={cn(
-                    "h-6 rounded-[6px] border px-1.5 text-[11px] font-medium transition-colors",
+                    "h-6 min-w-0 truncate rounded-[6px] border px-1.5 text-[11px] font-medium transition-colors",
                     active
                       ? item.value === "alert"
                         ? "border-danger bg-danger text-white"
@@ -184,6 +206,7 @@ export function FleetSidebar() {
                     onSelect={() => {
                       if (!trip.vehicleId) return;
                       selectVehicle(trip.vehicleId);
+                      onCloseMobile?.();
                     }}
                   />
                 ))}
@@ -212,7 +235,10 @@ export function FleetSidebar() {
                       vehicle={vehicle}
                       activeFareEtb={activeTripFareByVehicle.get(vehicle.id)}
                       selected={selected}
-                      onSelect={() => selectVehicle(selected ? null : vehicle.id)}
+                      onSelect={() => {
+                        selectVehicle(selected ? null : vehicle.id);
+                        onCloseMobile?.();
+                      }}
                     />
                   );
                 })}

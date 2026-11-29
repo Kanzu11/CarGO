@@ -21,16 +21,17 @@ export function OnlineSwitch() {
 
   return (
     <div className="space-y-2.5">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Switch
           checked={driverOnline}
           onChange={setDriverOnline}
           label={driverOnline ? s.online : s.offline}
           description={driverOnline ? s.acceptingRides : s.goOnlineHint}
           tone="live"
+          className="min-w-0"
         />
         {playerVehicle && (
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Badge>{localizeTier(playerVehicle.tier, locale).name}</Badge>
             <Badge mono>{playerVehicle.plate}</Badge>
             <Badge tone="live">{playerVehicle.driver.rating.toFixed(1)}★</Badge>

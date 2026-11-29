@@ -66,8 +66,8 @@ export function ActiveJobCard({ trip }: ActiveJobCardProps) {
 
   return (
     <div className="space-y-2.5 rounded-lg border border-line bg-canvas p-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <StatusDot tone={spec.badgeTone} pulse size={8} />
           <Badge tone={spec.badgeTone}>{spec.badgeText}</Badge>
           <Badge>{localizePayment(trip.payment, locale)}</Badge>

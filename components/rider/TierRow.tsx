@@ -62,11 +62,11 @@ export function TierRow({ tier, etaMin, fareEtb, selected, onSelect }: TierRowPr
       aria-checked={selected}
       onClick={onSelect}
       className={cn(
-        "flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors",
+        "flex w-full items-center justify-between gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors sm:gap-3 sm:px-3",
         selected ? accent.activeRow : "border-line bg-canvas hover:bg-surface",
       )}
     >
-      <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
         <span
           className={cn(
             "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors",
@@ -75,12 +75,12 @@ export function TierRow({ tier, etaMin, fareEtb, selected, onSelect }: TierRowPr
         >
           <Icon icon={Glyph} size={18} />
         </span>
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[14px] font-semibold text-ink">{meta.name}</span>
-            <span className="text-[12px] text-muted">· {meta.capacityLabel}</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[14px] font-semibold text-ink">{meta.name}</span>
+            <span className="shrink-0 text-[12px] text-muted">· {meta.capacityLabel}</span>
           </div>
-          <p className="text-[12px] text-muted">
+          <p className="truncate text-[12px] text-muted">
             <span className="num font-medium text-live">
               {etaMin} {s.min}
             </span>{" "}

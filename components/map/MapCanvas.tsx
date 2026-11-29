@@ -21,13 +21,13 @@ import {
   applyTerrainAndHillshade,
   CAMERA_PRESETS,
   CARTO_POSITRON_STYLE,
+  isBuildingTileSource,
   MAP_MAX_ZOOM,
   MAP_MIN_ZOOM,
   OPENFREEMAP_POSITRON_STYLE,
   OVERTURE_BUILDINGS_SOURCE_ID,
   refreshSculptedRealBuildings,
   rewriteCartoGlyphUrl,
-  SCULPTED_ROOFS_SOURCE_ID,
   setBuildingsVisibility,
   TERRAIN_SOURCE_ID,
 } from "@/components/map/map3d";
@@ -35,9 +35,10 @@ import {
   ensureCargoLayers,
   ENV_LANDMARKS_LABEL_LAYER_ID,
   ENV_LANDMARKS_LAYER_ID,
-  FLEET_3D_LAYER_ID,
+  FLEET_HIT_LAYER_ID,
   FLEET_SPRITES_LAYER_ID,
   resolvePersonPinState,
+  ROUTE_MAIN_LAYER_ID,
   syncFleetLayerMode,
   syncLandmarkLabelTheme,
   updateCityEnvironmentLayers,
@@ -195,17 +196,20 @@ export default function MapCanvas({
         fallbackUsed = true;
         map.setStyle(CARTO_POSITRON_STYLE);
       }
-    }, 9000);
+    }, 3500);
 
     let sculptTimer = 0;
+    let deferredTimer = 0;
     const scheduleSculptRefresh = () => {
+      if (map.isMoving()) return;
       window.clearTimeout(sculptTimer);
       sculptTimer = window.setTimeout(() => {
         refreshSculptedRealBuildings(map, latestRef.current.map3dEnabled);
-      }, 160);
+      }, 380);
     };
 
     const setupStyle = () => {
+      if (map.getLayer(ROUTE_MAIN_LAYER_ID)) return;
       const {
         map3dEnabled: is3d,
         mapStyleMode: currentStyleMode,
@@ -216,14 +220,18 @@ export default function MapCanvas({
       applyBasemapTheme(map, currentStyleMode);
       apply3dBuildingsLayer(map, is3d);
       applyFlatSkyAndLight(map, is3d, currentStyleMode);
-      applyTerrainAndHillshade(map, is3d && tier === "full" && !blocked);
       ensureCargoLayers(map, is3d, currentStyleMode);
       applyMapLanguage(map, currentLocale);
       updateCityEnvironmentLayers(map, useFleetStore.getState().cityId, currentLocale);
       updateUserLocationLayer(map, null);
       setMapInstance(map);
       setMapReady(true);
-      scheduleSculptRefresh();
+
+      window.clearTimeout(deferredTimer);
+      deferredTimer = window.setTimeout(() => {
+        applyTerrainAndHillshade(map, is3d && tier === "full" && !blocked);
+        scheduleSculptRefresh();
+      }, 350);
     };
 
     map.on("style.load", setupStyle);
@@ -279,16 +287,14 @@ export default function MapCanvas({
       scheduleSculptRefresh();
     });
 
-    map.on("idle", scheduleSculptRefresh);
-
     map.on("sourcedata", (event) => {
-      if (event.sourceId === SCULPTED_ROOFS_SOURCE_ID) return;
-      if (!event.isSourceLoaded) return;
+      if (event.dataType !== "source" || !event.isSourceLoaded) return;
+      if (!isBuildingTileSource(map, event.sourceId)) return;
       scheduleSculptRefresh();
     });
 
     map.on("click", (event: MapMouseEvent) => {
-      const fleetLayers = [FLEET_3D_LAYER_ID, FLEET_SPRITES_LAYER_ID].filter((id) =>
+      const fleetLayers = [FLEET_HIT_LAYER_ID, FLEET_SPRITES_LAYER_ID].filter((id) =>
         Boolean(map.getLayer(id)),
       );
       if (fleetLayers.length > 0) {
@@ -326,7 +332,7 @@ export default function MapCanvas({
 
     map.on("mousemove", (event: MapMouseEvent) => {
       const interactiveLayers = [
-        FLEET_3D_LAYER_ID,
+        FLEET_HIT_LAYER_ID,
         FLEET_SPRITES_LAYER_ID,
         ...(latestRef.current.onMapClick ? [ENV_LANDMARKS_LAYER_ID] : []),
       ].filter((id) => Boolean(map.getLayer(id)));
@@ -347,6 +353,7 @@ export default function MapCanvas({
     return () => {
       window.clearTimeout(fallbackTimer);
       window.clearTimeout(sculptTimer);
+      window.clearTimeout(deferredTimer);
       resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;
@@ -692,9 +699,9 @@ export default function MapCanvas({
       {!mapReady && (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 flex items-center justify-center bg-surface"
+          className="pointer-events-none absolute left-3 top-16 z-10"
         >
-          <span className="rounded-lg border border-line bg-canvas px-3 py-1.5 text-[12px] font-medium text-muted">
+          <span className="inline-flex items-center rounded-lg border border-line bg-canvas px-2.5 py-1 text-[11px] font-medium text-muted">
             {localizeCityName(cityId, locale)} · {s.loadingMap}
           </span>
         </div>

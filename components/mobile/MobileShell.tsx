@@ -1,15 +1,18 @@
 "use client";
 
-import { useMemo } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { useMemo, useState } from "react";
 import { DriverPanel } from "@/components/driver/DriverPanel";
 import { ClientMap } from "@/components/map/ClientMap";
 import { TopBar } from "@/components/mobile/TopBar";
 import { RiderSheet } from "@/components/rider/RiderSheet";
 import { HydrationGate } from "@/components/system/HydrationGate";
+import { Icon } from "@/components/ui/Icon";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useRoadRoute } from "@/hooks/useRoadRoute";
 import { useUserLocation } from "@/hooks/useUserLocation";
-import { getStrings } from "@/lib/i18n";
+import { cn } from "@/lib/cn";
+import { getStrings, localizePlaceName } from "@/lib/i18n";
 import { isActiveTripPhase } from "@/lib/tripMachine";
 import { useFleetStore } from "@/store/useFleetStore";
 import type { LngLat } from "@/types/fleet";
@@ -21,6 +24,7 @@ import type { LngLat } from "@/types/fleet";
 export function MobileShell() {
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const { requestLocation } = useUserLocation();
+  const [sheetMinimized, setSheetMinimized] = useState(false);
 
   const cityId = useFleetStore((s) => s.cityId);
   const locale = useFleetStore((s) => s.locale);
@@ -121,10 +125,20 @@ export function MobileShell() {
     if (isDesktop) {
       return { top: 64, left: 424, bottom: 20, right: 20 };
     }
+    if (sheetMinimized) {
+      return { top: 64, bottom: 76, left: 0, right: 0 };
+    }
     const mobileBottom =
-      mode === "driver" ? 270 : riderStep === "trip" ? 250 : 320;
+      mode === "driver" ? 260 : riderStep === "trip" ? 245 : 300;
     return { top: 64, bottom: mobileBottom, left: 0, right: 0 };
-  }, [isDesktop, mode, riderStep]);
+  }, [isDesktop, sheetMinimized, mode, riderStep]);
+
+  const sheetSummary =
+    mode === "driver"
+      ? `${s.driver} · ${driverOnline ? s.online : s.offline}`
+      : destination
+        ? `${localizePlaceName(pickup, locale)} → ${localizePlaceName(destination, locale)}`
+        : localizePlaceName(pickup, locale);
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-surface">
@@ -148,18 +162,49 @@ export function MobileShell() {
         aria-label={mode === "driver" ? s.driver : s.rider}
         className="pointer-events-none fixed inset-x-0 bottom-0 z-30 md:inset-x-auto md:bottom-3 md:left-3 md:w-[400px]"
       >
-        <div className="pointer-events-auto max-h-[62dvh] scroll-y rounded-t-xl border-t border-line bg-canvas px-4 pt-3 pb-safe md:max-h-[calc(100dvh-96px)] md:rounded-xl md:border">
-          <HydrationGate
-            fallback={
-              <div className="space-y-3 py-2">
-                <div className="h-14 rounded-lg border border-line bg-surface" />
-                <div className="h-10 rounded-lg border border-line bg-surface" />
-                <div className="h-12 rounded-lg bg-brand/10" />
-              </div>
-            }
-          >
-            {mode === "driver" ? <DriverPanel /> : <RiderSheet onRequestGps={() => requestLocation(true)} />}
-          </HydrationGate>
+        <div
+          className={cn(
+            "pointer-events-auto rounded-t-xl border-t border-line bg-canvas px-3 pb-safe md:max-h-[calc(100dvh-96px)] md:scroll-y md:rounded-xl md:border md:px-4 md:pt-3",
+            sheetMinimized ? "pt-1.5" : "max-h-[58dvh] scroll-y pt-2",
+          )}
+        >
+          {/* Mobile peek/collapse toggle bar so users can view the 3D map freely */}
+          <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-line pb-1.5 md:hidden">
+            <button
+              type="button"
+              onClick={() => setSheetMinimized((prev) => !prev)}
+              aria-expanded={!sheetMinimized}
+              aria-label={sheetMinimized ? "Expand booking sheet" : "Minimize booking sheet"}
+              className="flex min-w-0 flex-1 items-center gap-2 text-left"
+            >
+              <span className="h-1 w-6 shrink-0 rounded-full bg-line-strong" aria-hidden />
+              <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-ink">
+                {sheetSummary}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSheetMinimized((prev) => !prev)}
+              aria-label={sheetMinimized ? "Expand booking sheet" : "Minimize booking sheet"}
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-canvas"
+            >
+              <Icon icon={sheetMinimized ? ChevronUp : ChevronDown} size={15} />
+            </button>
+          </div>
+
+          <div className={cn(sheetMinimized && "hidden md:block")}>
+            <HydrationGate
+              fallback={
+                <div className="space-y-3 py-2">
+                  <div className="h-14 rounded-lg border border-line bg-surface" />
+                  <div className="h-10 rounded-lg border border-line bg-surface" />
+                  <div className="h-12 rounded-lg bg-brand/10" />
+                </div>
+              }
+            >
+              {mode === "driver" ? <DriverPanel /> : <RiderSheet onRequestGps={() => requestLocation(true)} />}
+            </HydrationGate>
+          </div>
         </div>
       </section>
     </main>

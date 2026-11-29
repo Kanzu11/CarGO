@@ -154,7 +154,7 @@ export function TripStep({ trip }: TripStepProps) {
               </div>
               <p
                 className={cn(
-                  "text-[10px] font-medium",
+                  "truncate text-[10px] font-medium",
                   isCurrent || isDone ? "text-ink" : "text-muted",
                 )}
               >
@@ -168,17 +168,17 @@ export function TripStep({ trip }: TripStepProps) {
       {/* Driver & vehicle card */}
       {trip.driver ? (
         <div className="space-y-2 rounded-lg border border-line bg-surface p-2.5">
-          <div className="flex items-center justify-between gap-2.5">
-            <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand text-[12px] font-semibold text-white">
                 {driverInitials(trip.driver.name)}
               </span>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] font-semibold text-ink">{trip.driver.name}</p>
-                <p className="num flex items-center gap-1 text-[12px] text-muted">
-                  <Icon icon={Star} size={12} className="fill-warn text-warn" />
+                <p className="num flex items-center gap-1 truncate text-[12px] text-muted">
+                  <Icon icon={Star} size={12} className="shrink-0 fill-warn text-warn" />
                   <span className="font-medium text-ink">{trip.driver.rating.toFixed(2)}</span>
-                  <span>· {tierName}</span>
+                  <span className="truncate">· {tierName}</span>
                 </p>
               </div>
             </div>

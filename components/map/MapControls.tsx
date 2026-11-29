@@ -63,7 +63,7 @@ export function MapControls({
           aria-label="Switch map basemap style"
           title={isSat ? "Satellite Hybrid 3D — tap for Architectural Map" : "Architectural 3D Map — tap for Satellite"}
           className={cn(
-            "inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] font-medium transition-colors",
+            "inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium transition-colors sm:h-9 sm:gap-1.5 sm:px-2.5 sm:text-[12px]",
             isSat
               ? "border-brand bg-brand text-white hover:bg-[#27272a]"
               : "border-line bg-canvas text-ink hover:bg-surface",
@@ -80,7 +80,7 @@ export function MapControls({
           aria-label="Simulate Traffic"
           title={trafficEnabled ? "Simulate Traffic: ON" : "Simulate Traffic: PAUSED"}
           className={cn(
-            "inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] font-medium transition-colors",
+            "inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium transition-colors sm:h-9 sm:gap-1.5 sm:px-2.5 sm:text-[12px]",
             trafficEnabled
               ? "border-live bg-live text-white hover:bg-[#065f46]"
               : "border-line bg-canvas text-ink hover:bg-surface",
@@ -103,7 +103,7 @@ export function MapControls({
               : "2D view — tap for 3D"
           }
           className={cn(
-            "num flex h-10 w-10 items-center justify-center text-[12px] font-semibold transition-colors",
+            "num flex h-9 w-9 items-center justify-center text-[12px] font-semibold transition-colors sm:h-10 sm:w-10",
             is3d ? "bg-brand text-white hover:bg-[#27272a]" : "bg-canvas text-ink hover:bg-surface",
           )}
         >
@@ -115,7 +115,7 @@ export function MapControls({
           onClick={onResetNorth}
           aria-label="Reset map orientation to North"
           title="Reset North"
-          className="flex h-10 w-10 items-center justify-center bg-canvas text-ink hover:bg-surface"
+          className="flex h-9 w-9 items-center justify-center bg-canvas text-ink hover:bg-surface sm:h-10 sm:w-10"
         >
           <span
             className="inline-flex transition-transform duration-150"
@@ -130,7 +130,7 @@ export function MapControls({
           onClick={onRecenter}
           aria-label="Recenter map"
           title="Recenter"
-          className="flex h-10 w-10 items-center justify-center bg-canvas text-ink hover:bg-surface"
+          className="flex h-9 w-9 items-center justify-center bg-canvas text-ink hover:bg-surface sm:h-10 sm:w-10"
         >
           <Icon icon={LocateFixed} size={17} />
         </button>
