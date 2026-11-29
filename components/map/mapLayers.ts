@@ -166,93 +166,108 @@ export function ensureCargoLayers(
   }
 
   if (!map.getLayer(ROUTE_APPROACH_LAYER_ID)) {
-    map.addLayer({
-      id: ROUTE_APPROACH_LAYER_ID,
-      type: "line",
-      source: ROUTES_SOURCE_ID,
-      filter: ["==", ["get", "kind"], "approach"],
-      layout: {
-        "line-cap": "round",
-        "line-join": "round",
+    map.addLayer(
+      {
+        id: ROUTE_APPROACH_LAYER_ID,
+        type: "line",
+        source: ROUTES_SOURCE_ID,
+        filter: ["==", ["get", "kind"], "approach"],
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": "#D97706",
+          "line-dasharray": [2, 2],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 2.8, 16, 4.5],
+          "line-opacity": 0.95,
+        },
       },
-      paint: {
-        "line-color": "#D97706",
-        "line-dasharray": [2, 2],
-        "line-width": ["interpolate", ["linear"], ["zoom"], 12, 2.8, 16, 4.5],
-        "line-opacity": 0.95,
-      },
-    });
+      beforeSymbol,
+    );
   }
 
   if (!map.getLayer(ROUTE_HALO_LAYER_ID)) {
-    map.addLayer({
-      id: ROUTE_HALO_LAYER_ID,
-      type: "line",
-      source: ROUTES_SOURCE_ID,
-      filter: ["==", ["get", "kind"], "trip"],
-      layout: {
-        "line-cap": "round",
-        "line-join": "round",
+    map.addLayer(
+      {
+        id: ROUTE_HALO_LAYER_ID,
+        type: "line",
+        source: ROUTES_SOURCE_ID,
+        filter: ["==", ["get", "kind"], "trip"],
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": "#FFFFFF",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 9, 16, 13],
+          "line-opacity": 0.96,
+        },
       },
-      paint: {
-        "line-color": "#FFFFFF",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 12, 9, 16, 13],
-        "line-opacity": 0.96,
-      },
-    });
+      beforeSymbol,
+    );
   }
 
   if (!map.getLayer(ROUTE_CASING_LAYER_ID)) {
-    map.addLayer({
-      id: ROUTE_CASING_LAYER_ID,
-      type: "line",
-      source: ROUTES_SOURCE_ID,
-      filter: ["==", ["get", "kind"], "trip"],
-      layout: {
-        "line-cap": "round",
-        "line-join": "round",
+    map.addLayer(
+      {
+        id: ROUTE_CASING_LAYER_ID,
+        type: "line",
+        source: ROUTES_SOURCE_ID,
+        filter: ["==", ["get", "kind"], "trip"],
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": "#064E3B",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 6.4, 16, 9.6],
+          "line-opacity": 0.96,
+        },
       },
-      paint: {
-        "line-color": "#064E3B",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 12, 6.4, 16, 9.6],
-        "line-opacity": 0.96,
-      },
-    });
+      beforeSymbol,
+    );
   }
 
   if (!map.getLayer(ROUTE_MAIN_LAYER_ID)) {
-    map.addLayer({
-      id: ROUTE_MAIN_LAYER_ID,
-      type: "line",
-      source: ROUTES_SOURCE_ID,
-      filter: ["==", ["get", "kind"], "trip"],
-      layout: {
-        "line-cap": "round",
-        "line-join": "round",
+    map.addLayer(
+      {
+        id: ROUTE_MAIN_LAYER_ID,
+        type: "line",
+        source: ROUTES_SOURCE_ID,
+        filter: ["==", ["get", "kind"], "trip"],
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": "#10B981",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4.2, 16, 6.8],
+        },
       },
-      paint: {
-        "line-color": "#10B981",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4.2, 16, 6.8],
-      },
-    });
+      beforeSymbol,
+    );
   }
 
   if (!map.getLayer(ROUTE_ARROWS_LAYER_ID)) {
-    map.addLayer({
-      id: ROUTE_ARROWS_LAYER_ID,
-      type: "symbol",
-      source: ROUTES_SOURCE_ID,
-      filter: ["==", ["get", "kind"], "trip"],
-      minzoom: 12.5,
-      layout: {
-        "symbol-placement": "line",
-        "symbol-spacing": 85,
-        "icon-image": ROUTE_ARROW_SPRITE_ID,
-        "icon-size": ["interpolate", ["linear"], ["zoom"], 12.5, 0.55, 16, 0.78],
-        "icon-allow-overlap": true,
-        "icon-ignore-placement": true,
+    map.addLayer(
+      {
+        id: ROUTE_ARROWS_LAYER_ID,
+        type: "symbol",
+        source: ROUTES_SOURCE_ID,
+        filter: ["==", ["get", "kind"], "trip"],
+        minzoom: 12.5,
+        layout: {
+          "symbol-placement": "line",
+          "symbol-spacing": 85,
+          "icon-image": ROUTE_ARROW_SPRITE_ID,
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 12.5, 0.55, 16, 0.78],
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+        },
       },
-    });
+      beforeSymbol,
+    );
   }
 
   if (!map.getLayer(FLEET_3D_LAYER_ID)) {
@@ -322,7 +337,7 @@ export function ensureCargoLayers(
         visibility: "visible",
       },
       paint: {
-        "circle-radius": 16,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 16, 16, 26],
         "circle-color": "#09090B",
         "circle-opacity": 0.01,
       },

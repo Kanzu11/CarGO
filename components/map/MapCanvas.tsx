@@ -81,8 +81,8 @@ export interface MapCanvasProps {
 
 function cityTargetZoom(cityZoom: number, variant: "mobile" | "dispatch"): number {
   return variant === "dispatch"
-    ? Math.max(14.3, cityZoom - 0.3)
-    : Math.min(16.2, Math.max(14.8, cityZoom + 0.2));
+    ? Math.max(14.65, cityZoom)
+    : Math.min(16.2, Math.max(15.25, cityZoom + 0.6));
 }
 
 export default function MapCanvas({

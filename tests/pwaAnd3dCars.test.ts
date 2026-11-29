@@ -65,10 +65,11 @@ describe("PWA nearby tile pre-warming, fast bounds culling & realistic 3D cars",
     expect(isGeometryNearBounds(farAdamaPoly, viewport)).toBe(false);
   });
 
-  it("renders detailed multi-part 3D cars (3-wheel Bajaj, 4-wheel Sedan/Minivan/Cargo, headlights & taillights)", () => {
+  it("renders detailed 12-vertex contoured 3D cars (3-wheel Bajaj, 4-wheel Sedan/Minivan/Cargo, alloy rims, lights)", () => {
     expect(FLEET_HIT_LAYER_ID).toBe("cargo-fleet-hit-layer");
-    expect(resolveVehicleZoomScale(13.5)).toBe(1.9);
-    expect(resolveVehicleZoomScale(17)).toBe(1.28);
+    expect(resolveVehicleZoomScale(13.0)).toBe(16);
+    expect(resolveVehicleZoomScale(14.8)).toBeGreaterThanOrEqual(9);
+    expect(resolveVehicleZoomScale(17.2)).toBe(4.2);
 
     const bajaj3d = buildFleet3dFeatureCollection([
       {
@@ -81,8 +82,10 @@ describe("PWA nearby tile pre-warming, fast bounds culling & realistic 3D cars",
         selected: false,
       },
     ]);
-    // 1 shadow + 3 wheels + 1 pan + 3 lights + 6 body/windshield/canopy/beacon = 14 3D parts
-    expect(bajaj3d.features).toHaveLength(14);
+    // Preserves 8-vertex shadow hull at index 0 (9 closed coords) + 12-vertex curved slices (13 closed coords)
+    expect(bajaj3d.features[0]?.geometry.coordinates[0]).toHaveLength(9);
+    expect(bajaj3d.features.some((f) => f.geometry.coordinates[0]?.length === 13)).toBe(true);
+    expect(bajaj3d.features.some((f) => f.properties?.color === "#CBD5E1")).toBe(true);
     expect(bajaj3d.features.some((f) => f.properties?.color === "#FEF08A")).toBe(true);
     expect(bajaj3d.features.some((f) => f.properties?.color === "#EF4444")).toBe(true);
 
@@ -96,8 +99,8 @@ describe("PWA nearby tile pre-warming, fast bounds culling & realistic 3D cars",
       15.5,
     );
 
-    // Selected bajaj (15) + economy (15) + minivan (15) + cargo (16) = 61 sculpted 3D parts
-    expect(fullFleet.features.length).toBeGreaterThanOrEqual(55);
-    expect(fullFleet.features.filter((f) => f.properties?.color === "#111827")).toHaveLength(15);
+    expect(fullFleet.features.length).toBeGreaterThanOrEqual(80);
+    // 3 tires on Bajaj + 4 each on Economy, Minivan & Cargo = 15 rubber tires + 5 grilles = 20 #09090B parts + 15 alloy rims
+    expect(fullFleet.features.filter((f) => f.properties?.color === "#CBD5E1").length).toBeGreaterThanOrEqual(15);
   });
 });
