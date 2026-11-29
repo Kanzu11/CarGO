@@ -7,9 +7,12 @@ import {
   ESRI_WORLD_IMAGERY_TILES,
   MAP_MAX_ZOOM,
   OSM_BUILDINGS_3D_LAYER_ID,
+  OSM_BUILDINGS_ROOF_CAP_LAYER_ID,
   OVERTURE_BUILDINGS_PMTILES,
   OVERTURE_BUILDINGS_SHADOW_LAYER_ID,
   SATELLITE_MAX_ZOOM,
+  SCULPTED_ROOFS_LAYER_ID,
+  SCULPTED_ROOFS_SOURCE_ID,
 } from "@/components/map/map3d";
 import { ENV_LANDMARKS_LABEL_LAYER_ID, ROUTE_ARROWS_LAYER_ID } from "@/components/map/mapLayers";
 import { buildCity3dSceneGeoJson } from "@/components/map/mapTrees";
@@ -110,10 +113,13 @@ describe("3D map vehicle sprites, pins & geometry", () => {
     expect(ESRI_WORLD_IMAGERY_TILES).toContain("World_Imagery/MapServer/tile/{z}/{y}/{x}");
     expect(OVERTURE_BUILDINGS_PMTILES).toContain("2026-11-18.0/buildings.pmtiles");
     expect(OSM_BUILDINGS_3D_LAYER_ID).toBe("cargo-osm-buildings-3d");
+    expect(OSM_BUILDINGS_ROOF_CAP_LAYER_ID).toBe("cargo-osm-buildings-roof-cap");
     expect(BUILDINGS_AO_LAYER_ID).toBe("cargo-buildings-ao");
     expect(OVERTURE_BUILDINGS_SHADOW_LAYER_ID).toBe("cargo-overture-buildings-shadow");
     expect(BUILDINGS_PLINTH_LAYER_ID).toBe("cargo-buildings-plinth");
     expect(BUILDINGS_ROOF_CAP_LAYER_ID).toBe("cargo-buildings-roof-cap");
+    expect(SCULPTED_ROOFS_SOURCE_ID).toBe("cargo-sculpted-real-roofs");
+    expect(SCULPTED_ROOFS_LAYER_ID).toBe("cargo-sculpted-real-roofs-3d");
     expect(ENV_LANDMARKS_LABEL_LAYER_ID).toBe("cargo-env-landmarks-labels");
     expect(ROUTE_ARROWS_LAYER_ID).toBe("cargo-route-arrows");
     expect(SATELLITE_MAX_ZOOM).toBe(17);

@@ -1,5 +1,19 @@
-import { addProtocol, type LayerSpecification, type Map as MapLibreMap } from "maplibre-gl";
+import {
+  addProtocol,
+  type GeoJSONSource,
+  type LayerSpecification,
+  type Map as MapLibreMap,
+} from "maplibre-gl";
 import { Protocol } from "pmtiles";
+import {
+  buildFacadePatternExpr,
+  registerBuildingFacadeTextures,
+} from "@/components/map/buildingTextures";
+import {
+  DEFAULT_UNMEASURED_WALL_H,
+  type RawBuildingInput,
+  sculptBuildingBatch,
+} from "@/components/map/buildingSculptor";
 import type { Locale, MapStyleMode } from "@/types/fleet";
 
 export const OPENFREEMAP_POSITRON_STYLE = "https://tiles.openfreemap.org/styles/positron";
@@ -19,6 +33,7 @@ export const MAP_MAX_ZOOM = 17.2;
 export const SATELLITE_SOURCE_ID = "cargo-satellite-imagery";
 export const SATELLITE_LAYER_ID = "cargo-satellite-layer";
 export const OVERTURE_BUILDINGS_SOURCE_ID = "cargo-overture-buildings";
+export const SCULPTED_ROOFS_SOURCE_ID = "cargo-sculpted-real-roofs";
 export const TERRAIN_SOURCE_ID = "cargo-terrain-dem";
 export const HILLSHADE_LAYER_ID = "cargo-hillshade";
 
@@ -26,18 +41,22 @@ export const BUILDINGS_AO_LAYER_ID = "cargo-buildings-ao";
 export const OVERTURE_BUILDINGS_SHADOW_LAYER_ID = "cargo-overture-buildings-shadow";
 export const BUILDINGS_PLINTH_LAYER_ID = "cargo-buildings-plinth";
 export const OSM_BUILDINGS_3D_LAYER_ID = "cargo-osm-buildings-3d";
+export const OSM_BUILDINGS_ROOF_CAP_LAYER_ID = "cargo-osm-buildings-roof-cap";
 export const BUILDINGS_3D_LAYER_ID = "cargo-buildings-3d";
 export const OVERTURE_BUILDINGS_PARTS_LAYER_ID = "cargo-overture-building-parts-3d";
 export const BUILDINGS_ROOF_CAP_LAYER_ID = "cargo-buildings-roof-cap";
+export const SCULPTED_ROOFS_LAYER_ID = "cargo-sculpted-real-roofs-3d";
 
 const ALL_3D_BUILDING_LAYERS = [
   BUILDINGS_AO_LAYER_ID,
   OVERTURE_BUILDINGS_SHADOW_LAYER_ID,
   BUILDINGS_PLINTH_LAYER_ID,
   OSM_BUILDINGS_3D_LAYER_ID,
+  OSM_BUILDINGS_ROOF_CAP_LAYER_ID,
   BUILDINGS_3D_LAYER_ID,
   OVERTURE_BUILDINGS_PARTS_LAYER_ID,
   BUILDINGS_ROOF_CAP_LAYER_ID,
+  SCULPTED_ROOFS_LAYER_ID,
 ] as const;
 
 let pmtilesRegistered = false;
@@ -104,7 +123,11 @@ function detectBuildingSource(layers: ReadonlyArray<LayerSpecification>): Buildi
       "source-layer"?: string;
     };
     const sourceLayer = candidate["source-layer"];
-    if (candidate.source && (sourceLayer === "building" || sourceLayer === "buildings")) {
+    if (
+      candidate.source &&
+      candidate.source !== OVERTURE_BUILDINGS_SOURCE_ID &&
+      (sourceLayer === "building" || sourceLayer === "buildings")
+    ) {
       return { source: candidate.source, sourceLayer };
     }
   }
@@ -120,37 +143,63 @@ function detectBuildingSource(layers: ReadonlyArray<LayerSpecification>): Buildi
 export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
   try {
     ensurePmtilesProtocol();
+    registerBuildingFacadeTextures(map);
 
     const beforeId = findFirstSymbolLayerId(map);
     const styleLayers = map.getStyle()?.layers;
 
-    const buildingColorExpr = [
+    const osmHeightScalar = [
       "coalesce",
-      ["get", "facade_color"],
-      [
-        "interpolate",
-        ["linear"],
-        [
-          "coalesce",
-          ["get", "render_height"],
-          ["get", "height"],
-          ["*", ["coalesce", ["get", "num_floors"], 2], 3.6],
-          10,
-        ],
-        0,
-        "#F2ECE1",
-        9,
-        "#E6DEC8",
-        18,
-        "#D6DEE8",
-        34,
-        "#94A3B8",
-        60,
-        "#64748B",
-      ],
-    ] as unknown as string;
+      ["get", "render_height"],
+      ["get", "height"],
+      ["case", ["has", "num_floors"], ["*", ["get", "num_floors"], 3.6], DEFAULT_UNMEASURED_WALL_H],
+    ] as unknown as number;
 
-    // 1. Instant OSM vector 3D buildings + ground AO shadow
+    const overtureHeightScalar = [
+      "coalesce",
+      ["get", "height"],
+      ["case", ["has", "num_floors"], ["*", ["get", "num_floors"], 3.6], DEFAULT_UNMEASURED_WALL_H],
+    ] as unknown as number;
+
+    const osmFacadePatternExpr = buildFacadePatternExpr(osmHeightScalar);
+    const overtureFacadePatternExpr = buildFacadePatternExpr(overtureHeightScalar);
+
+    const makeColorFallbackExpr = (heightExpr: unknown) =>
+      [
+        "coalesce",
+        ["get", "facade_color"],
+        [
+          "interpolate",
+          ["linear"],
+          heightExpr,
+          0,
+          "#EFE8D9",
+          10,
+          "#E4D4BA",
+          16,
+          "#DFD6C5",
+          24,
+          "#64748B",
+          48,
+          "#475569",
+        ],
+      ] as unknown as string;
+
+    const makeRoofCapColorExpr = (heightExpr: unknown) =>
+      [
+        "coalesce",
+        ["get", "roof_color"],
+        [
+          "case",
+          [">=", heightExpr, 22],
+          "#CBD5E1",
+          [">=", heightExpr, 11],
+          "#EAE4D7",
+          "#B8AFA3",
+        ],
+      ] as unknown as string;
+
+    // 1. Instant OSM vector 3D buildings + ground AO shadow + solid roof cap
     if (styleLayers) {
       const osmRef = detectBuildingSource(styleLayers);
       if (osmRef) {
@@ -184,9 +233,11 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
               minzoom: 12,
               layout: {
                 visibility: visible ? "visible" : "none",
+                "fill-extrusion-rounded-corner-distance": 0.35,
               },
               paint: {
-                "fill-extrusion-color": buildingColorExpr,
+                "fill-extrusion-color": makeColorFallbackExpr(osmHeightScalar),
+                "fill-extrusion-pattern": osmFacadePatternExpr as unknown as string,
                 "fill-extrusion-height": [
                   "interpolate",
                   ["linear"],
@@ -194,7 +245,7 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
                   12,
                   0,
                   13.1,
-                  ["coalesce", ["get", "render_height"], ["get", "height"], 10.5],
+                  ["max", 1.8, ["-", osmHeightScalar, 0.35]],
                 ],
                 "fill-extrusion-base": [
                   "coalesce",
@@ -202,8 +253,48 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
                   ["get", "min_height"],
                   0,
                 ],
-                "fill-extrusion-opacity": 0.96,
+                "fill-extrusion-opacity": 0.98,
                 "fill-extrusion-vertical-gradient": true,
+              },
+            },
+            beforeId,
+          );
+        }
+
+        if (!map.getLayer(OSM_BUILDINGS_ROOF_CAP_LAYER_ID)) {
+          map.addLayer(
+            {
+              id: OSM_BUILDINGS_ROOF_CAP_LAYER_ID,
+              type: "fill-extrusion",
+              source: osmRef.source,
+              "source-layer": osmRef.sourceLayer,
+              minzoom: 12.5,
+              layout: {
+                visibility: visible ? "visible" : "none",
+                "fill-extrusion-rounded-corner-distance": 0.35,
+              },
+              paint: {
+                "fill-extrusion-color": makeRoofCapColorExpr(osmHeightScalar),
+                "fill-extrusion-base": [
+                  "interpolate",
+                  ["linear"],
+                  ["zoom"],
+                  12.5,
+                  0,
+                  13.1,
+                  ["max", 0, ["-", osmHeightScalar, 0.35]],
+                ],
+                "fill-extrusion-height": [
+                  "interpolate",
+                  ["linear"],
+                  ["zoom"],
+                  12.5,
+                  0,
+                  13.1,
+                  osmHeightScalar,
+                ],
+                "fill-extrusion-opacity": 0.98,
+                "fill-extrusion-vertical-gradient": false,
               },
             },
             beforeId,
@@ -223,12 +314,15 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
       });
     }
 
-    const overtureHeightScalar = [
-      "coalesce",
-      ["get", "height"],
-      ["*", ["coalesce", ["get", "num_floors"], 2], 3.6],
-      9.5,
-    ];
+    const overtureWallHeightExpr = [
+      "interpolate",
+      ["linear"],
+      ["zoom"],
+      13.8,
+      0,
+      14.3,
+      ["max", 1.8, ["-", overtureHeightScalar, 0.35]],
+    ] as unknown as number;
 
     const overtureHeightExpr = [
       "interpolate",
@@ -241,6 +335,12 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
     ] as unknown as number;
 
     const overtureBaseExpr = ["coalesce", ["get", "min_height"], 0] as unknown as number;
+    const overtureWallBaseExpr = [
+      "case",
+      [">", ["coalesce", ["get", "min_height"], 0], 0],
+      ["get", "min_height"],
+      1.5,
+    ] as unknown as number;
 
     if (!map.getLayer(OVERTURE_BUILDINGS_SHADOW_LAYER_ID)) {
       map.addLayer(
@@ -269,13 +369,20 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
           type: "fill-extrusion",
           source: OVERTURE_BUILDINGS_SOURCE_ID,
           "source-layer": "building",
-          minzoom: 14,
-          filter: ["!=", ["get", "has_parts"], true],
-          layout: { visibility: visible ? "visible" : "none" },
+          minzoom: 13.8,
+          filter: [
+            "all",
+            ["!=", ["get", "has_parts"], true],
+            ["==", ["coalesce", ["get", "min_height"], 0], 0],
+          ],
+          layout: {
+            visibility: visible ? "visible" : "none",
+            "fill-extrusion-rounded-corner-distance": 0.35,
+          },
           paint: {
-            "fill-extrusion-color": "#C7BFAF",
+            "fill-extrusion-color": "#BEB5A7",
             "fill-extrusion-base": 0,
-            "fill-extrusion-height": 1.6,
+            "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 13.8, 0, 14.3, 1.5],
             "fill-extrusion-opacity": 0.98,
             "fill-extrusion-vertical-gradient": true,
           },
@@ -295,12 +402,14 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
           filter: ["!=", ["get", "has_parts"], true],
           layout: {
             visibility: visible ? "visible" : "none",
+            "fill-extrusion-rounded-corner-distance": 0.35,
           },
           paint: {
-            "fill-extrusion-color": buildingColorExpr,
-            "fill-extrusion-height": overtureHeightExpr,
-            "fill-extrusion-base": overtureBaseExpr,
-            "fill-extrusion-opacity": 0.96,
+            "fill-extrusion-color": makeColorFallbackExpr(overtureHeightScalar),
+            "fill-extrusion-pattern": overtureFacadePatternExpr as unknown as string,
+            "fill-extrusion-height": overtureWallHeightExpr,
+            "fill-extrusion-base": overtureWallBaseExpr,
+            "fill-extrusion-opacity": 0.98,
             "fill-extrusion-vertical-gradient": true,
           },
         },
@@ -318,9 +427,11 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
           minzoom: 13.8,
           layout: {
             visibility: visible ? "visible" : "none",
+            "fill-extrusion-rounded-corner-distance": 0.35,
           },
           paint: {
-            "fill-extrusion-color": buildingColorExpr,
+            "fill-extrusion-color": makeColorFallbackExpr(overtureHeightScalar),
+            "fill-extrusion-pattern": overtureFacadePatternExpr as unknown as string,
             "fill-extrusion-height": overtureHeightExpr,
             "fill-extrusion-base": overtureBaseExpr,
             "fill-extrusion-opacity": 0.98,
@@ -338,15 +449,62 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
           type: "fill-extrusion",
           source: OVERTURE_BUILDINGS_SOURCE_ID,
           "source-layer": "building",
-          minzoom: 14.1,
-          filter: ["all", ["!=", ["get", "has_parts"], true], [">=", ["coalesce", ["get", "height"], 0], 11]],
-          layout: { visibility: visible ? "visible" : "none" },
+          minzoom: 13.8,
+          filter: ["!=", ["get", "has_parts"], true],
+          layout: {
+            visibility: visible ? "visible" : "none",
+            "fill-extrusion-rounded-corner-distance": 0.35,
+          },
           paint: {
-            "fill-extrusion-color": "#FAF8F5",
-            "fill-extrusion-base": ["-", ["coalesce", ["get", "height"], 11], 0.6],
-            "fill-extrusion-height": ["+", ["coalesce", ["get", "height"], 11], 0.15],
+            "fill-extrusion-color": makeRoofCapColorExpr(overtureHeightScalar),
+            "fill-extrusion-base": [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              13.8,
+              0,
+              14.3,
+              ["max", 0, ["-", overtureHeightScalar, 0.35]],
+            ],
+            "fill-extrusion-height": [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              13.8,
+              0,
+              14.3,
+              overtureHeightScalar,
+            ],
             "fill-extrusion-opacity": 0.98,
             "fill-extrusion-vertical-gradient": false,
+          },
+        },
+        beforeId,
+      );
+    }
+
+    // 3. Sculpted real-building eaves, hipped roofs, cornices, hollow parapets & penthouses
+    if (!map.getSource(SCULPTED_ROOFS_SOURCE_ID)) {
+      map.addSource(SCULPTED_ROOFS_SOURCE_ID, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+    }
+
+    if (!map.getLayer(SCULPTED_ROOFS_LAYER_ID)) {
+      map.addLayer(
+        {
+          id: SCULPTED_ROOFS_LAYER_ID,
+          type: "fill-extrusion",
+          source: SCULPTED_ROOFS_SOURCE_ID,
+          minzoom: 13.9,
+          layout: { visibility: visible ? "visible" : "none" },
+          paint: {
+            "fill-extrusion-color": ["get", "color"],
+            "fill-extrusion-base": ["get", "base"],
+            "fill-extrusion-height": ["get", "height"],
+            "fill-extrusion-opacity": 0.99,
+            "fill-extrusion-vertical-gradient": true,
           },
         },
         beforeId,
@@ -356,6 +514,65 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
     setBuildingsVisibility(map, visible);
   } catch {
     // Graceful fallback if style/PMTiles source rejects initialization
+  }
+}
+
+/**
+ * Queries real loaded Overture & OSM building polygons in the viewport and
+ * updates the sculpted 3D architectural roof, cornice, parapet & penthouse layer.
+ */
+export function refreshSculptedRealBuildings(map: MapLibreMap, enabled = true): void {
+  try {
+    const source = map.getSource(SCULPTED_ROOFS_SOURCE_ID) as GeoJSONSource | undefined;
+    if (!source) return;
+
+    if (!enabled || map.getZoom() < 13.9) {
+      if (!enabled) {
+        source.setData({ type: "FeatureCollection", features: [] });
+      }
+      return;
+    }
+
+    const rawInputs: RawBuildingInput[] = [];
+
+    if (map.getSource(OVERTURE_BUILDINGS_SOURCE_ID)) {
+      const overtureFeatures = map.querySourceFeatures(OVERTURE_BUILDINGS_SOURCE_ID, {
+        sourceLayer: "building",
+        filter: ["!=", ["get", "has_parts"], true],
+      });
+      for (const f of overtureFeatures) {
+        if (!f.geometry) continue;
+        rawInputs.push({
+          id: f.id,
+          geometry: f.geometry,
+          properties: (f.properties ?? {}) as Record<string, unknown>,
+          sourceHint: "overture",
+        });
+      }
+    }
+
+    const styleLayers = map.getStyle()?.layers;
+    const osmRef = styleLayers ? detectBuildingSource(styleLayers) : null;
+    if (osmRef && map.getSource(osmRef.source)) {
+      const osmFeatures = map.querySourceFeatures(osmRef.source, {
+        sourceLayer: osmRef.sourceLayer,
+      });
+      for (const f of osmFeatures) {
+        if (!f.geometry) continue;
+        rawInputs.push({
+          id: f.id,
+          geometry: f.geometry,
+          properties: (f.properties ?? {}) as Record<string, unknown>,
+          sourceHint: "osm",
+        });
+      }
+    }
+
+    const center = map.getCenter();
+    const sculpted = sculptBuildingBatch(rawInputs, [center.lng, center.lat]);
+    source.setData(sculpted);
+  } catch {
+    // Source queries can fail transiently during style swaps
   }
 }
 

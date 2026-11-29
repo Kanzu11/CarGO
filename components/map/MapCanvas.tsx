@@ -25,7 +25,9 @@ import {
   MAP_MIN_ZOOM,
   OPENFREEMAP_POSITRON_STYLE,
   OVERTURE_BUILDINGS_SOURCE_ID,
+  refreshSculptedRealBuildings,
   rewriteCartoGlyphUrl,
+  SCULPTED_ROOFS_SOURCE_ID,
   setBuildingsVisibility,
   TERRAIN_SOURCE_ID,
 } from "@/components/map/map3d";
@@ -195,6 +197,14 @@ export default function MapCanvas({
       }
     }, 9000);
 
+    let sculptTimer = 0;
+    const scheduleSculptRefresh = () => {
+      window.clearTimeout(sculptTimer);
+      sculptTimer = window.setTimeout(() => {
+        refreshSculptedRealBuildings(map, latestRef.current.map3dEnabled);
+      }, 160);
+    };
+
     const setupStyle = () => {
       const {
         map3dEnabled: is3d,
@@ -213,6 +223,7 @@ export default function MapCanvas({
       updateUserLocationLayer(map, null);
       setMapInstance(map);
       setMapReady(true);
+      scheduleSculptRefresh();
     };
 
     map.on("style.load", setupStyle);
@@ -265,6 +276,15 @@ export default function MapCanvas({
       if (latestRef.current.showCrosshair) {
         latestRef.current.onCrosshairSettled?.(coords);
       }
+      scheduleSculptRefresh();
+    });
+
+    map.on("idle", scheduleSculptRefresh);
+
+    map.on("sourcedata", (event) => {
+      if (event.sourceId === SCULPTED_ROOFS_SOURCE_ID) return;
+      if (!event.isSourceLoaded) return;
+      scheduleSculptRefresh();
     });
 
     map.on("click", (event: MapMouseEvent) => {
@@ -326,6 +346,7 @@ export default function MapCanvas({
 
     return () => {
       window.clearTimeout(fallbackTimer);
+      window.clearTimeout(sculptTimer);
       resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;
@@ -360,6 +381,7 @@ export default function MapCanvas({
         : CAMERA_PRESETS["rider-pickup"];
 
     setBuildingsVisibility(map, map3dEnabled);
+    refreshSculptedRealBuildings(map, map3dEnabled);
     applyBasemapTheme(map, mapStyleMode);
     applyFlatSkyAndLight(map, map3dEnabled, mapStyleMode);
     syncLandmarkLabelTheme(map, mapStyleMode);
