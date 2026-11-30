@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { SuperAdminModal } from "@/components/admin/SuperAdminModal";
+import { AuthModal } from "@/components/auth/AuthModal";
 import { useFleetConnection } from "@/hooks/useFleetConnection";
 import { CITIES } from "@/lib/cities";
 import { registerCargoServiceWorker, warmNearbyMapArea } from "@/lib/pwaCache";
@@ -88,5 +90,11 @@ export function FleetProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <AuthModal />
+      <SuperAdminModal />
+    </>
+  );
 }

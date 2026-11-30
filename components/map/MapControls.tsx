@@ -63,10 +63,8 @@ export function MapControls({
           aria-label="Switch map basemap style"
           title={isSat ? "Satellite Hybrid 3D — tap for Architectural Map" : "Architectural 3D Map — tap for Satellite"}
           className={cn(
-            "inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium transition-colors sm:h-9 sm:gap-1.5 sm:px-2.5 sm:text-[12px]",
-            isSat
-              ? "border-brand bg-brand text-white hover:bg-[#27272a]"
-              : "border-line bg-canvas text-ink hover:bg-surface",
+            "inline-flex h-8 items-center gap-1 rounded-xl px-2 text-[11px] font-medium transition-colors sm:h-9 sm:gap-1.5 sm:px-2.5 sm:text-[12px]",
+            isSat ? "liquid-glass-dark text-white" : "liquid-glass-pill text-ink",
           )}
         >
           <Icon icon={Layers} size={13} />
@@ -80,10 +78,10 @@ export function MapControls({
           aria-label="Simulate Traffic"
           title={trafficEnabled ? "Simulate Traffic: ON" : "Simulate Traffic: PAUSED"}
           className={cn(
-            "inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium transition-colors sm:h-9 sm:gap-1.5 sm:px-2.5 sm:text-[12px]",
+            "inline-flex h-8 items-center gap-1 rounded-xl px-2 text-[11px] font-medium transition-colors sm:h-9 sm:gap-1.5 sm:px-2.5 sm:text-[12px]",
             trafficEnabled
-              ? "border-live bg-live text-white hover:bg-[#065f46]"
-              : "border-line bg-canvas text-ink hover:bg-surface",
+              ? "border border-live/40 bg-live text-white"
+              : "liquid-glass-pill text-ink",
           )}
         >
           <Icon icon={trafficEnabled ? Pause : Play} size={13} />
@@ -91,7 +89,7 @@ export function MapControls({
         </button>
       </div>
 
-      <div className="flex flex-col overflow-hidden rounded-lg border border-line bg-canvas divide-y divide-line">
+      <div className="liquid-glass flex flex-col overflow-hidden rounded-2xl divide-y divide-black/10">
         <button
           type="button"
           onClick={onToggle3d}
@@ -104,7 +102,7 @@ export function MapControls({
           }
           className={cn(
             "num flex h-9 w-9 items-center justify-center text-[12px] font-semibold transition-colors sm:h-10 sm:w-10",
-            is3d ? "bg-brand text-white hover:bg-[#27272a]" : "bg-canvas text-ink hover:bg-surface",
+            is3d ? "bg-brand text-white hover:bg-[#27272a]" : "text-ink hover:bg-white/60",
           )}
         >
           {is3d ? "3D" : "2D"}
@@ -115,7 +113,7 @@ export function MapControls({
           onClick={onResetNorth}
           aria-label="Reset map orientation to North"
           title="Reset North"
-          className="flex h-9 w-9 items-center justify-center bg-canvas text-ink hover:bg-surface sm:h-10 sm:w-10"
+          className="flex h-9 w-9 items-center justify-center text-ink hover:bg-white/60 sm:h-10 sm:w-10"
         >
           <span
             className="inline-flex transition-transform duration-150"
@@ -130,19 +128,19 @@ export function MapControls({
           onClick={onRecenter}
           aria-label="Recenter map"
           title="Recenter"
-          className="flex h-9 w-9 items-center justify-center bg-canvas text-ink hover:bg-surface sm:h-10 sm:w-10"
+          className="flex h-9 w-9 items-center justify-center text-ink hover:bg-white/60 sm:h-10 sm:w-10"
         >
           <Icon icon={LocateFixed} size={17} />
         </button>
       </div>
 
-      <div className="hidden sm:flex flex-col overflow-hidden rounded-lg border border-line bg-canvas divide-y divide-line">
+      <div className="liquid-glass hidden sm:flex flex-col overflow-hidden rounded-2xl divide-y divide-black/10">
         <button
           type="button"
           onClick={onZoomIn}
           aria-label="Zoom in"
           title="Zoom in"
-          className="flex h-9 w-10 items-center justify-center bg-canvas text-ink hover:bg-surface"
+          className="flex h-9 w-10 items-center justify-center text-ink hover:bg-white/60"
         >
           <Icon icon={Plus} size={16} />
         </button>
@@ -151,7 +149,7 @@ export function MapControls({
           onClick={onZoomOut}
           aria-label="Zoom out"
           title="Zoom out"
-          className="flex h-9 w-10 items-center justify-center bg-canvas text-ink hover:bg-surface"
+          className="flex h-9 w-10 items-center justify-center text-ink hover:bg-white/60"
         >
           <Icon icon={Minus} size={16} />
         </button>

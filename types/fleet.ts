@@ -247,6 +247,7 @@ export type ClientMessage =
       payment: PaymentMethod;
       landmarkChip?: LandmarkChip;
       landmarkNote?: string;
+      fareOverrideEtb?: number;
     }
   | {
       type: "trip.cancel";
@@ -291,4 +292,11 @@ export type ClientMessage =
   | {
       type: "sim.traffic";
       enabled: boolean;
+    }
+  | {
+      type: "admin.spawn";
+      tier: Tier;
+    }
+  | {
+      type: "admin.clear_alerts";
     };

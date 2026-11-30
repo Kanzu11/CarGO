@@ -179,6 +179,7 @@ export class FleetSimulator {
             payment: message.payment,
             landmarkChip: message.landmarkChip,
             landmarkNote: message.landmarkNote,
+            fareOverrideEtb: message.fareOverrideEtb,
           },
           now,
         );
@@ -235,6 +236,25 @@ export class FleetSimulator {
       case "ops.flag": {
         this.toggleVehicleFlag(message.vehicleId, message.flagged, now);
         this.emit(this.buildTick(now));
+        break;
+      }
+      case "admin.spawn": {
+        this.spawnAdminVehicle(message.tier);
+        this.emit(this.buildSnapshot(now));
+        break;
+      }
+      case "admin.clear_alerts": {
+        for (const vState of this.vehicles.values()) {
+          vState.vehicle.flagged = false;
+          if (vState.vehicle.tripId) {
+            const linked = this.trips.get(vState.vehicle.tripId);
+            vState.vehicle.status =
+              linked?.trip.phase === "IN_PROGRESS" ? "on_trip" : "enroute_pickup";
+          } else if (vState.vehicle.status === "alert") {
+            vState.vehicle.status = "idle";
+          }
+        }
+        this.emit(this.buildSnapshot(now));
         break;
       }
     }
@@ -779,6 +799,49 @@ export class FleetSimulator {
     this.hydrateTripRoute(trip.id, "approachRoute", vState.vehicle.position, trip.pickup.coords);
   }
 
+  private spawnAdminVehicle(tier: Tier): void {
+    const city = CITIES[this.cityId];
+    const adj = buildAdjacency(city.graph);
+    const nodeIds = Object.keys(city.graph.nodes);
+    if (nodeIds.length === 0) return;
+
+    const idx = this.vehicles.size;
+    const prefix = city.id.slice(0, 2).toUpperCase();
+    const id = `CG-${prefix}-${String(idx + 1).padStart(2, "0")}`;
+    const startNode = nodeIds[idx % nodeIds.length]!;
+    const neighbors = adj[startNode] ?? [];
+    const targetNode = neighbors[0] ?? startNode;
+    const startCoords = city.graph.nodes[startNode]!;
+    const targetCoords = city.graph.nodes[targetNode]!;
+    const position = lerpLngLat(startCoords, targetCoords, 0.25);
+    const bearing = bearingDeg(startCoords, targetCoords);
+    const { driver, plate } = createSeededDriverAndPlate(this.cityId, idx);
+    const nearest = findNearestPlace(this.cityId, position);
+
+    const vehicle: Vehicle = {
+      id,
+      cityId: this.cityId,
+      tier,
+      status: "idle",
+      position,
+      bearing,
+      speedKmh: Math.round(TIERS[tier].avgSpeedKmh * 0.88),
+      signal: 4,
+      driver,
+      plate,
+      landmark: nearest.place.name,
+    };
+
+    this.vehicles.set(id, {
+      vehicle,
+      currentNodeId: startNode,
+      targetNodeId: targetNode,
+      edgeProgress: 0.25,
+      prevPosition: position,
+      prevBearing: bearing,
+    });
+  }
+
   private createRiderTrip(
     params: {
       pickup: Place;
@@ -787,6 +850,7 @@ export class FleetSimulator {
       payment: PaymentMethod;
       landmarkChip?: LandmarkChip;
       landmarkNote?: string;
+      fareOverrideEtb?: number;
     },
     now: number,
   ): Trip {
@@ -801,7 +865,10 @@ export class FleetSimulator {
     const routeResult =
       getCachedRoadRoute(params.pickup.coords, params.dropoff.coords) ??
       computeCityRoute(this.cityId, params.pickup.coords, params.dropoff.coords);
-    const fareEtb = lockedFare(params.tier, routeResult.distanceKm);
+    const fareEtb =
+      typeof params.fareOverrideEtb === "number" && Number.isFinite(params.fareOverrideEtb)
+        ? params.fareOverrideEtb
+        : lockedFare(params.tier, routeResult.distanceKm);
     const etaMinutes = estimateTravelMinutes(params.tier, routeResult.distanceKm);
     const noteParts = [params.landmarkChip, params.landmarkNote?.trim()].filter(Boolean);
     const combinedNote = noteParts.length > 0 ? noteParts.join(" · ") : params.pickup.tag;

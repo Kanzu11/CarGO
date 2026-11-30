@@ -56,7 +56,7 @@ export function Inspector({ vehicle }: InspectorProps) {
   return (
     <aside
       aria-label={`Telemetry inspector for ${vehicle.id}`}
-      className="flex h-full w-full flex-col overflow-hidden bg-canvas md:w-[340px] md:shrink-0 md:border-l md:border-line"
+      className="liquid-glass-strong flex h-full w-full flex-col overflow-hidden md:w-[340px] md:shrink-0"
     >
       {/* Header */}
       <div className="shrink-0 space-y-2 border-b border-line p-3">

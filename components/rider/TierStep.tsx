@@ -34,6 +34,9 @@ export function TierStep() {
   const setPaymentMethod = useFleetStore((s) => s.setPaymentMethod);
   const backToLocationStep = useFleetStore((s) => s.backToLocationStep);
   const confirmRiderBooking = useFleetStore((s) => s.confirmRiderBooking);
+  const fareMultiplier = useFleetStore((s) => s.fareMultiplier);
+  const authUser = useFleetStore((s) => s.authUser);
+  const openAuthModal = useFleetStore((s) => s.openAuthModal);
 
   const [showFareDetails, setShowFareDetails] = useState(false);
 
@@ -42,10 +45,13 @@ export function TierStep() {
   const roadRoute = useRoadRoute(cityId, pickup.coords, destination?.coords ?? pickup.coords);
   const routeDistanceKm = roadRoute?.distanceKm ?? 0.25;
 
-  const quotes = useMemo(() => quoteAllTiers(routeDistanceKm), [routeDistanceKm]);
+  const quotes = useMemo(
+    () => quoteAllTiers(routeDistanceKm, fareMultiplier),
+    [routeDistanceKm, fareMultiplier],
+  );
   const fareBreakdown = useMemo(
-    () => breakdownFare(selectedTier, routeDistanceKm),
-    [selectedTier, routeDistanceKm],
+    () => breakdownFare(selectedTier, routeDistanceKm, fareMultiplier),
+    [selectedTier, routeDistanceKm, fareMultiplier],
   );
 
   const etas = useMemo(() => {
@@ -59,6 +65,14 @@ export function TierStep() {
 
   const activeQuote = quotes[selectedTier];
   const activeTierCopy = localizeTier(selectedTier, locale);
+
+  const handleConfirmRide = () => {
+    if (!authUser) {
+      openAuthModal(true);
+      return;
+    }
+    confirmRiderBooking();
+  };
 
   return (
     <div className="space-y-2.5">
@@ -77,14 +91,21 @@ export function TierStep() {
             {destination ? localizePlaceName(destination, locale) : s.destinationLabel}
           </p>
           <div className="flex items-center justify-between gap-2">
-            <p className="num text-[12px] text-muted">
-              {routeDistanceKm.toFixed(1)} km · ~{activeQuote.etaMinutes} {s.min} {s.rideLabel}
-            </p>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <p className="num truncate text-[12px] text-muted">
+                {routeDistanceKm.toFixed(1)} km · ~{activeQuote.etaMinutes} {s.min} {s.rideLabel}
+              </p>
+              {fareMultiplier !== 1 && (
+                <span className="num shrink-0 rounded bg-live-soft px-1.5 py-px text-[10px] font-semibold text-live">
+                  {fareMultiplier}×
+                </span>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => setShowFareDetails((prev) => !prev)}
               aria-expanded={showFareDetails}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-live hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-live hover:underline"
             >
               <span>{s.fareDetails}</span>
               <Icon icon={showFareDetails ? ChevronUp : ChevronDown} size={12} />
@@ -156,7 +177,7 @@ export function TierStep() {
 
       <PaymentToggle value={paymentMethod} onChange={setPaymentMethod} />
 
-      <Button block size="lg" onClick={confirmRiderBooking}>
+      <Button block size="lg" onClick={handleConfirmRide}>
         {s.confirmWord} {activeTierCopy.name} •{" "}
         <span className="num">{formatEtb(activeQuote.fareEtb, locale)}</span>
       </Button>

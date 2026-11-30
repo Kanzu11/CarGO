@@ -186,7 +186,7 @@ export default function MapCanvas({
     });
 
     mapRef.current = map;
-    map.addControl(new AttributionControl({ compact: true }), "bottom-left");
+    map.addControl(new AttributionControl({ compact: true }), "bottom-right");
 
     let loadedOnce = false;
     let fallbackUsed = false;

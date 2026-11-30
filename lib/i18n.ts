@@ -154,6 +154,36 @@ export interface Strings {
   statusIdle: string;
   statusAlert: string;
   tripIdLabel: string;
+
+  // Auth, Super Admin & PWA Install
+  signIn: string;
+  signOut: string;
+  account: string;
+  superAdmin: string;
+  adminConsole: string;
+  continueWithGoogle: string;
+  continueWithEmail: string;
+  emailLabel: string;
+  nameOptionalLabel: string;
+  invalidEmail: string;
+  signInToOrder: string;
+  signInBenefit: string;
+  chooseGoogleAccount: string;
+  useAnotherGoogle: string;
+  googleEmailHint: string;
+  installAppTitle: string;
+  installAppSubtitle: string;
+  installAppBtn: string;
+  iosInstallHint: string;
+  fareMultiplierLabel: string;
+  deployUnitLabel: string;
+  clearAllAlerts: string;
+  announcementLabel: string;
+  publish: string;
+  clear: string;
+  adminOnlyTitle: string;
+  adminOnlyDesc: string;
+  backToRider: string;
 }
 
 const EN_STRINGS: Strings = {
@@ -295,6 +325,35 @@ const EN_STRINGS: Strings = {
   statusIdle: "Available",
   statusAlert: "Alerts",
   tripIdLabel: "Trip ID",
+
+  signIn: "Sign in",
+  signOut: "Sign out",
+  account: "Account",
+  superAdmin: "Super Admin",
+  adminConsole: "Admin",
+  continueWithGoogle: "Continue with Google",
+  continueWithEmail: "Continue with Email",
+  emailLabel: "Email address",
+  nameOptionalLabel: "Full name (optional)",
+  invalidEmail: "Please enter a valid email address.",
+  signInToOrder: "Sign in to confirm & dispatch your ride",
+  signInBenefit: "Sign in with Email or Google to book rides & sync trips",
+  chooseGoogleAccount: "Choose a Google account",
+  useAnotherGoogle: "Use another Google email",
+  googleEmailHint: "Enter any Gmail / Google Workspace address",
+  installAppTitle: "Get CarGo App",
+  installAppSubtitle: "Offline maps & instant 1-tap rides",
+  installAppBtn: "Install",
+  iosInstallHint: "Tap Share ↑ then \"Add to Home Screen\" to install.",
+  fareMultiplierLabel: "Tariff Multiplier",
+  deployUnitLabel: "Deploy Live 3D Fleet Unit",
+  clearAllAlerts: "Clear All Alerts",
+  announcementLabel: "Live Rider Announcement",
+  publish: "Publish",
+  clear: "Clear",
+  adminOnlyTitle: "Super Admin Access Only",
+  adminOnlyDesc: "Dispatch & system operations are restricted to the Super Admin account.",
+  backToRider: "Back to CarGo",
 };
 
 const AM_STRINGS: Strings = {
@@ -436,6 +495,35 @@ const AM_STRINGS: Strings = {
   statusIdle: "ዝግጁ",
   statusAlert: "አደጋ",
   tripIdLabel: "የጉዞ መለያ",
+
+  signIn: "ግባ",
+  signOut: "ውጣ",
+  account: "መለያ",
+  superAdmin: "ዋና አስተዳዳሪ",
+  adminConsole: "አስተዳዳሪ",
+  continueWithGoogle: "በ Google ይቀጥሉ",
+  continueWithEmail: "በኢሜይል ይቀጥሉ",
+  emailLabel: "የኢሜይል አድራሻ",
+  nameOptionalLabel: "ሙሉ ስም (አማራጭ)",
+  invalidEmail: "ትክክለኛ የኢሜይል አድራሻ ያስገቡ።",
+  signInToOrder: "ጉዞዎን ለማዘዝ ይግቡ",
+  signInBenefit: "በኢሜይል ወይም በ Google በመግባት ጉዞ ይዘዙ",
+  chooseGoogleAccount: "የ Google መለያ ይምረጡ",
+  useAnotherGoogle: "ሌላ የ Google ኢሜይል ይጠቀሙ",
+  googleEmailHint: "የ Google ኢሜይል አድራሻ ያስገቡ",
+  installAppTitle: "CarGo መተግበሪያን ይጫኑ",
+  installAppSubtitle: "ካርታዎችን ያስቀምጡ እና በፍጥነት ይጓዙ",
+  installAppBtn: "ጫን",
+  iosInstallHint: "ለመጫን Share ↑ ከዚያም \"Add to Home Screen\" ይንኩ።",
+  fareMultiplierLabel: "የዋጋ ተመን ማስተካከያ",
+  deployUnitLabel: "አዲስ 3D ተሽከርካሪ ያስገቡ",
+  clearAllAlerts: "ሁሉንም ማንቂያዎች አጥፋ",
+  announcementLabel: "ለተሳፋሪዎች ቀጥታ ማስታወቂያ",
+  publish: "አውጣ",
+  clear: "አጽዳ",
+  adminOnlyTitle: "ለዋና አስተዳዳሪ ብቻ",
+  adminOnlyDesc: "የዲስፓች እና የሲስተም ቁጥጥር ለዋና አስተዳዳሪ መለያ ብቻ የተፈቀደ ነው።",
+  backToRider: "ወደ CarGo ተመለስ",
 };
 
 export function getStrings(locale: Locale): Strings {

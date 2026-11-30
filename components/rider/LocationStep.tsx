@@ -42,6 +42,7 @@ export function LocationStep({ onRequestGps }: LocationStepProps) {
   const recentRiderTrips = useFleetStore((s) => s.recentRiderTrips);
   const rebookRecentTrip = useFleetStore((s) => s.rebookRecentTrip);
   const proceedToTierStep = useFleetStore((s) => s.proceedToTierStep);
+  const fareMultiplier = useFleetStore((s) => s.fareMultiplier);
 
   const s = getStrings(locale);
 
@@ -51,9 +52,9 @@ export function LocationStep({ onRequestGps }: LocationStepProps) {
     if (!destination || !roadRoute) return null;
     return {
       distanceKm: roadRoute.distanceKm,
-      bajajEtb: lockedFare("bajaj", roadRoute.distanceKm),
+      bajajEtb: lockedFare("bajaj", roadRoute.distanceKm, fareMultiplier),
     };
-  }, [destination, roadRoute]);
+  }, [destination, roadRoute, fareMultiplier]);
 
   const cityRecents = useMemo(
     () => recentRiderTrips.filter((r) => r.cityId === cityId).slice(0, 3),

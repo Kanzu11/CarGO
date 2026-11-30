@@ -75,10 +75,10 @@ export function FleetSidebar({ onCloseMobile }: FleetSidebarProps = {}) {
   return (
     <aside
       aria-label="Fleet directory"
-      className="flex h-full w-[min(88vw,320px)] shrink-0 flex-col overflow-hidden border-r border-line bg-canvas md:w-[320px]"
+      className="liquid-glass-strong flex h-full w-[min(88vw,320px)] shrink-0 flex-col overflow-hidden rounded-2xl md:w-[320px]"
     >
       {onCloseMobile && (
-        <div className="flex shrink-0 items-center justify-between border-b border-line bg-surface px-3 py-2 md:hidden">
+        <div className="flex shrink-0 items-center justify-between border-b border-black/10 px-3 py-2.5 md:hidden">
           <div className="flex min-w-0 items-center gap-2">
             <span className="truncate text-[12px] font-semibold uppercase tracking-wide text-ink">
               {s.fleetUnits}

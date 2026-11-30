@@ -1,10 +1,11 @@
 "use client";
 
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, Megaphone } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DriverPanel } from "@/components/driver/DriverPanel";
 import { ClientMap } from "@/components/map/ClientMap";
 import { TopBar } from "@/components/mobile/TopBar";
+import { PwaInstallPrompt } from "@/components/pwa/PwaInstallPrompt";
 import { RiderSheet } from "@/components/rider/RiderSheet";
 import { HydrationGate } from "@/components/system/HydrationGate";
 import { Icon } from "@/components/ui/Icon";
@@ -41,6 +42,7 @@ export function MobileShell() {
   const driverOnline = useFleetStore((s) => s.driverOnline);
   const driverOffer = useFleetStore((s) => s.driverOffer);
   const vehicles = useFleetStore((s) => s.vehicles);
+  const systemAnnouncement = useFleetStore((s) => s.systemAnnouncement);
 
   const s = getStrings(locale);
 
@@ -156,15 +158,23 @@ export function MobileShell() {
       />
 
       <TopBar />
+      <PwaInstallPrompt />
 
-      {/* Thumb-friendly Bottom Sheet (mobile) / Bottom-Left Floating Panel (desktop) */}
+      {/* Thumb-friendly Liquid Glass Bottom Sheet (mobile) / Floating Panel (desktop) */}
       <section
         aria-label={mode === "driver" ? s.driver : s.rider}
         className="pointer-events-none fixed inset-x-0 bottom-0 z-30 md:inset-x-auto md:bottom-3 md:left-3 md:w-[400px]"
       >
+        {systemAnnouncement && (
+          <div className="liquid-glass-strong pointer-events-auto mx-2.5 mb-2 flex items-center gap-2 rounded-2xl px-3 py-2 text-[12px] font-medium text-ink md:mx-0">
+            <Icon icon={Megaphone} size={14} className="shrink-0 text-live" />
+            <span className="min-w-0 flex-1 truncate">{systemAnnouncement}</span>
+          </div>
+        )}
+
         <div
           className={cn(
-            "pointer-events-auto rounded-t-xl border-t border-line bg-canvas px-3 pb-safe md:max-h-[calc(100dvh-96px)] md:scroll-y md:rounded-xl md:border md:px-4 md:pt-3",
+            "liquid-glass-strong pointer-events-auto rounded-t-[24px] px-3 pb-safe md:max-h-[calc(100dvh-96px)] md:scroll-y md:rounded-[24px] md:px-4 md:pt-3",
             sheetMinimized ? "pt-1.5" : "max-h-[58dvh] scroll-y pt-2",
           )}
         >

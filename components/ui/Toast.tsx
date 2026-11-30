@@ -31,7 +31,7 @@ function ToastRow({ item }: { item: ToastItem }) {
   return (
     <div
       role={item.tone === "danger" ? "alert" : "status"}
-      className="pointer-events-auto flex w-full animate-toast-in items-start gap-2.5 rounded-lg border border-line bg-canvas px-3 py-2.5"
+      className="liquid-glass-strong pointer-events-auto flex w-full animate-toast-in items-start gap-2.5 rounded-2xl px-3.5 py-2.5"
     >
       <Icon icon={toneIcon[item.tone]} size={16} className={cn("mt-0.5 shrink-0", toneColor[item.tone])} />
       <div className="min-w-0 flex-1">

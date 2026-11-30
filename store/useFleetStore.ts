@@ -1,7 +1,11 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { buildAuthUser, type AuthUser } from "@/lib/auth";
 import { CITIES, DEFAULT_CITY_ID, detectNearestSupportedCity, findNearestPlace } from "@/lib/cities";
+import { lockedFare } from "@/lib/fare";
 import { haversineMeters } from "@/lib/geo";
+import { getCachedRoadRoute } from "@/lib/roadRouting";
+import { computeCityRoute } from "@/lib/routing";
 import { isActiveTripPhase } from "@/lib/tripMachine";
 import { toast } from "@/store/useToastStore";
 import type {
@@ -97,6 +101,14 @@ export interface FleetStoreState {
   searchQuery: string;
   sidebarCollapsed: boolean;
 
+  // Auth & Super Admin state
+  authUser: AuthUser | null;
+  authModalOpen: boolean;
+  pendingRideOrderAfterAuth: boolean;
+  adminModalOpen: boolean;
+  fareMultiplier: number;
+  systemAnnouncement: string | null;
+
   // Live Fleet & Trips
   vehicles: Vehicle[];
   trips: Trip[];
@@ -168,6 +180,18 @@ export interface FleetStoreState {
   opsSendLandmarkNote: (tripId: string, note: string) => void;
   opsToggleFlagVehicle: (vehicleId: string) => void;
 
+  // Auth & Super Admin actions
+  openAuthModal: (pendingRideOrder?: boolean) => void;
+  closeAuthModal: () => void;
+  signInWithEmail: (email: string, name?: string) => AuthUser;
+  signInWithGoogle: (email: string, name?: string) => AuthUser;
+  signOut: () => void;
+  setAdminModalOpen: (open: boolean) => void;
+  adminSetFareMultiplier: (multiplier: number) => boolean;
+  adminSetAnnouncement: (text: string | null) => boolean;
+  adminSpawnVehicle: (tier: Tier) => boolean;
+  adminClearAllAlerts: () => boolean;
+
   // Transport plumbing
   applyServerMessage: (message: ServerMessage) => void;
   setConnStatus: (status: ConnStatus) => void;
@@ -192,6 +216,13 @@ export const useFleetStore = create<FleetStoreState>()(
       statusFilter: "all",
       searchQuery: "",
       sidebarCollapsed: false,
+
+      authUser: null,
+      authModalOpen: false,
+      pendingRideOrderAfterAuth: false,
+      adminModalOpen: false,
+      fareMultiplier: 1,
+      systemAnnouncement: null,
 
       vehicles: [],
       trips: [],
@@ -487,12 +518,28 @@ export const useFleetStore = create<FleetStoreState>()(
       },
 
       confirmRiderBooking: () => {
-        const { pickup, destination, selectedTier, paymentMethod, landmarkChip, customLandmarkNote, cityId } =
-          get();
+        const {
+          pickup,
+          destination,
+          selectedTier,
+          paymentMethod,
+          landmarkChip,
+          customLandmarkNote,
+          cityId,
+          fareMultiplier,
+        } = get();
         const resolvedDest =
           destination ??
           CITIES[cityId].landmarks.find((l) => l.id !== pickup.id) ??
           defaultDestinationForCity(cityId);
+
+        let fareOverrideEtb: number | undefined;
+        if (fareMultiplier !== 1) {
+          const route =
+            getCachedRoadRoute(pickup.coords, resolvedDest.coords) ??
+            computeCityRoute(cityId, pickup.coords, resolvedDest.coords);
+          fareOverrideEtb = lockedFare(selectedTier, route.distanceKm, fareMultiplier);
+        }
 
         set({ riderStep: "trip", destination: resolvedDest });
         transportSendRef?.({
@@ -503,6 +550,7 @@ export const useFleetStore = create<FleetStoreState>()(
           payment: paymentMethod,
           landmarkChip,
           landmarkNote: customLandmarkNote,
+          fareOverrideEtb,
         });
       },
 
@@ -851,6 +899,117 @@ export const useFleetStore = create<FleetStoreState>()(
         }
       },
 
+      openAuthModal: (pendingRideOrder = false) => {
+        set({
+          authModalOpen: true,
+          pendingRideOrderAfterAuth: pendingRideOrder,
+        });
+      },
+
+      closeAuthModal: () => {
+        set({
+          authModalOpen: false,
+          pendingRideOrderAfterAuth: false,
+        });
+      },
+
+      signInWithEmail: (email, name) => {
+        const user = buildAuthUser(email, "email", name);
+        const shouldOrder = get().pendingRideOrderAfterAuth;
+        set({
+          authUser: user,
+          authModalOpen: false,
+          pendingRideOrderAfterAuth: false,
+        });
+        toast(
+          user.role === "super_admin"
+            ? `Signed in as Super Admin (${user.email})`
+            : `Signed in as ${user.name}`,
+          {
+            description: user.role === "super_admin" ? "Full Super Admin controls unlocked" : undefined,
+            tone: "live",
+          },
+        );
+        if (shouldOrder) {
+          get().confirmRiderBooking();
+        }
+        return user;
+      },
+
+      signInWithGoogle: (email, name) => {
+        const user = buildAuthUser(email, "google", name);
+        const shouldOrder = get().pendingRideOrderAfterAuth;
+        set({
+          authUser: user,
+          authModalOpen: false,
+          pendingRideOrderAfterAuth: false,
+        });
+        toast(
+          user.role === "super_admin"
+            ? `Google OAuth · Super Admin (${user.email})`
+            : `Signed in via Google (${user.email})`,
+          {
+            description: user.role === "super_admin" ? "Full Super Admin controls unlocked" : undefined,
+            tone: "live",
+          },
+        );
+        if (shouldOrder) {
+          get().confirmRiderBooking();
+        }
+        return user;
+      },
+
+      signOut: () => {
+        set({
+          authUser: null,
+          adminModalOpen: false,
+          pendingRideOrderAfterAuth: false,
+        });
+        toast("Signed out of CarGo", { tone: "neutral" });
+      },
+
+      setAdminModalOpen: (open) => {
+        if (open && get().authUser?.role !== "super_admin") {
+          set({ adminModalOpen: false });
+          return;
+        }
+        set({ adminModalOpen: open });
+      },
+
+      adminSetFareMultiplier: (multiplier) => {
+        if (get().authUser?.role !== "super_admin") return false;
+        const clamped = Math.max(0.5, Math.min(3, Number(multiplier.toFixed(2))));
+        set({ fareMultiplier: clamped });
+        toast(`Admin tariff set to ${clamped}×`, { tone: "live" });
+        return true;
+      },
+
+      adminSetAnnouncement: (text) => {
+        if (get().authUser?.role !== "super_admin") return false;
+        const cleaned = text?.trim() ? text.trim().slice(0, 120) : null;
+        set({ systemAnnouncement: cleaned });
+        toast(cleaned ? "Live rider announcement published" : "Announcement cleared", {
+          tone: cleaned ? "live" : "neutral",
+        });
+        return true;
+      },
+
+      adminSpawnVehicle: (tier) => {
+        if (get().authUser?.role !== "super_admin") return false;
+        transportSendRef?.({ type: "admin.spawn", tier });
+        toast(`Deployed new ${tier.toUpperCase()} unit to ${CITIES[get().cityId].name}`, {
+          tone: "live",
+        });
+        return true;
+      },
+
+      adminClearAllAlerts: () => {
+        if (get().authUser?.role !== "super_admin") return false;
+        transportSendRef?.({ type: "admin.clear_alerts" });
+        toast("Cleared all active fleet alerts", { tone: "live" });
+        return true;
+      },
+
       setConnStatus: (status) => {
         set({ connStatus: status });
       },
@@ -878,6 +1037,9 @@ export const useFleetStore = create<FleetStoreState>()(
         recentRiderTrips: state.recentRiderTrips,
         driverEarningsEtb: state.driverEarningsEtb,
         driverTripsCompleted: state.driverTripsCompleted,
+        authUser: state.authUser,
+        fareMultiplier: state.fareMultiplier,
+        systemAnnouncement: state.systemAnnouncement,
       }),
     },
   ),
