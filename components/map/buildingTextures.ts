@@ -6,7 +6,8 @@ export const FACADE_CIVIC_ID = "cargo-facade-civic";
 export const FACADE_APARTMENTS_ID = "cargo-facade-apartments";
 export const FACADE_RESIDENTIAL_ID = "cargo-facade-residential";
 
-const TEXTURE_SIZE = 64;
+const TEXTURE_SIZE = 32;
+const BASE_DRAW_SIZE = 64;
 
 interface FacadeSpec {
   id: string;
@@ -211,8 +212,8 @@ const FACADE_SPECS: readonly FacadeSpec[] = [
 ];
 
 /**
- * Registers 5 seamless 64x64 architectural facade textures onto a MapLibre instance
- * for crisp windowed extrusions without external network image requests.
+ * Registers 5 compact 32x32 architectural facade textures onto a MapLibre instance
+ * for crisp windowed extrusions without external network requests (4x lighter atlas memory).
  */
 export function registerBuildingFacadeTextures(map: MapLibreMap): void {
   if (typeof document === "undefined") return;
@@ -226,9 +227,13 @@ export function registerBuildingFacadeTextures(map: MapLibreMap): void {
     const ctx = canvas.getContext("2d");
     if (!ctx) continue;
 
-    spec.draw(ctx, TEXTURE_SIZE);
+    ctx.save();
+    ctx.scale(TEXTURE_SIZE / BASE_DRAW_SIZE, TEXTURE_SIZE / BASE_DRAW_SIZE);
+    spec.draw(ctx, BASE_DRAW_SIZE);
+    ctx.restore();
+
     const imageData = ctx.getImageData(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
-    map.addImage(spec.id, imageData, { pixelRatio: 2 });
+    map.addImage(spec.id, imageData, { pixelRatio: 1 });
   }
 }
 

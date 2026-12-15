@@ -45,6 +45,7 @@ export const BUILDINGS_PLINTH_LAYER_ID = "cargo-buildings-plinth";
 export const OSM_BUILDINGS_3D_LAYER_ID = "cargo-osm-buildings-3d";
 export const OSM_BUILDINGS_ROOF_CAP_LAYER_ID = "cargo-osm-buildings-roof-cap";
 export const BUILDINGS_3D_LAYER_ID = "cargo-buildings-3d";
+export const TOWER_FACADES_LAYER_ID = "cargo-overture-tower-facades-3d";
 export const OVERTURE_BUILDINGS_PARTS_LAYER_ID = "cargo-overture-building-parts-3d";
 export const BUILDINGS_ROOF_CAP_LAYER_ID = "cargo-buildings-roof-cap";
 export const SCULPTED_ROOFS_LAYER_ID = "cargo-sculpted-real-roofs-3d";
@@ -56,6 +57,7 @@ const ALL_3D_BUILDING_LAYERS = [
   OSM_BUILDINGS_3D_LAYER_ID,
   OSM_BUILDINGS_ROOF_CAP_LAYER_ID,
   BUILDINGS_3D_LAYER_ID,
+  TOWER_FACADES_LAYER_ID,
   OVERTURE_BUILDINGS_PARTS_LAYER_ID,
   BUILDINGS_ROOF_CAP_LAYER_ID,
   SCULPTED_ROOFS_LAYER_ID,
@@ -477,6 +479,36 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
       );
     }
 
+    if (!map.getLayer(TOWER_FACADES_LAYER_ID)) {
+      map.addLayer(
+        {
+          id: TOWER_FACADES_LAYER_ID,
+          type: "fill-extrusion",
+          source: OVERTURE_BUILDINGS_SOURCE_ID,
+          "source-layer": "building",
+          minzoom: 14.5,
+          filter: [
+            "all",
+            ["!=", ["get", "has_parts"], true],
+            [">=", overtureHeightScalar, 14],
+          ],
+          layout: {
+            visibility: visible ? "visible" : "none",
+            "fill-extrusion-rounded-corner-distance": 0.35,
+          },
+          paint: {
+            "fill-extrusion-color": makeArchitecturalColorExpr(overtureHeightScalar),
+            "fill-extrusion-pattern": overtureFacadePatternExpr as unknown as string,
+            "fill-extrusion-height": overtureWallHeightExpr,
+            "fill-extrusion-base": overtureBaseExpr,
+            "fill-extrusion-opacity": 0.98,
+            "fill-extrusion-vertical-gradient": true,
+          },
+        },
+        beforeId,
+      );
+    }
+
     if (!map.getLayer(OVERTURE_BUILDINGS_PARTS_LAYER_ID)) {
       map.addLayer(
         {
@@ -715,10 +747,10 @@ export function applyTerrainAndHillshade(map: MapLibreMap, enabled: boolean): vo
           source: TERRAIN_SOURCE_ID,
           layout: { visibility: "visible" },
           paint: {
-            "hillshade-shadow-color": "#111827",
-            "hillshade-highlight-color": "#FFFFFF",
-            "hillshade-accent-color": "#6B7280",
-            "hillshade-exaggeration": 0.2,
+            "hillshade-shadow-color": "#1E293B",
+            "hillshade-highlight-color": "#FFFBEB",
+            "hillshade-accent-color": "#64748B",
+            "hillshade-exaggeration": 0.26,
           },
         },
         beforeId,
@@ -727,15 +759,15 @@ export function applyTerrainAndHillshade(map: MapLibreMap, enabled: boolean): vo
       map.setLayoutProperty(HILLSHADE_LAYER_ID, "visibility", "visible");
     }
 
-    map.setTerrain({ source: TERRAIN_SOURCE_ID, exaggeration: 1.3 });
+    map.setTerrain({ source: TERRAIN_SOURCE_ID, exaggeration: 1.35 });
   } catch {
     // Silent fallback when DEM source is unavailable or WebGL context rejects terrain
   }
 }
 
 /**
- * Viewport-anchored directional sunlight so every 3D building face shows crisp
- * sunlit vs shaded contrast at any bearing, paired with Satellite/Vector sky.
+ * Viewport-anchored warm golden-hour sunlight + bright atmospheric highland horizon
+ * so every 3D building face and distant skyline renders with crisp realistic depth.
  */
 export function applyFlatSkyAndLight(
   map: MapLibreMap,
@@ -745,29 +777,29 @@ export function applyFlatSkyAndLight(
   try {
     if (styleMode === "vector") {
       map.setSky({
-        "sky-color": "#CFE4FA",
-        "horizon-color": "#F3F0EA",
-        "fog-color": "#EFECE6",
-        "sky-horizon-blend": 0.35,
-        "horizon-fog-blend": 0.35,
-        "atmosphere-blend": 0.4,
+        "sky-color": "#93C5FD",
+        "horizon-color": "#F5F2EC",
+        "fog-color": "#EFECE5",
+        "sky-horizon-blend": 0.42,
+        "horizon-fog-blend": 0.38,
+        "atmosphere-blend": 0.5,
       });
     } else {
       map.setSky({
-        "sky-color": "#0F172A",
-        "horizon-color": "#1E293B",
-        "fog-color": "#0F172A",
-        "sky-horizon-blend": 0.2,
-        "horizon-fog-blend": 0.2,
-        "atmosphere-blend": 0.25,
+        "sky-color": "#5DA9E9",
+        "horizon-color": "#D7E8F7",
+        "fog-color": "#D8E4EE",
+        "sky-horizon-blend": 0.45,
+        "horizon-fog-blend": 0.4,
+        "atmosphere-blend": 0.55,
       });
     }
 
     map.setLight({
       anchor: "viewport",
-      intensity: is3d ? 0.62 : 0.18,
-      color: "#FFF8EB",
-      position: [1.4, 212, 38],
+      intensity: is3d ? 0.72 : 0.22,
+      color: "#FFF6E5",
+      position: [1.55, 205, 42],
     });
   } catch {
     // Ignore on styles or contexts that do not support sky/light mutations
@@ -876,18 +908,18 @@ export function applyBasemapTheme(map: MapLibreMap, styleMode: MapStyleMode = "s
         map.setLayoutProperty(layer.id, "visibility", "visible");
 
         if (/waterway|river|stream|canal/i.test(layer.id)) {
-          map.setPaintProperty(layer.id, "line-color", isSat ? "#38BDF8" : "#7CC0EB");
-          map.setPaintProperty(layer.id, "line-opacity", isSat ? 0.5 : 0.85);
+          map.setPaintProperty(layer.id, "line-color", isSat ? "#38BDF8" : "#6CBCEB");
+          map.setPaintProperty(layer.id, "line-opacity", isSat ? 0.62 : 0.9);
           continue;
         }
 
         if (/highway|motorway|trunk|primary/i.test(layer.id)) {
           if (/casing/i.test(layer.id)) {
             map.setPaintProperty(layer.id, "line-color", isSat ? "#09090B" : "#D97706");
-            map.setPaintProperty(layer.id, "line-opacity", isSat ? 0.35 : 0.42);
+            map.setPaintProperty(layer.id, "line-opacity", isSat ? 0.42 : 0.45);
           } else {
-            map.setPaintProperty(layer.id, "line-color", isSat ? "#FDE047" : "#FDE68A");
-            map.setPaintProperty(layer.id, "line-opacity", isSat ? 0.48 : 0.96);
+            map.setPaintProperty(layer.id, "line-color", isSat ? "#FACC15" : "#FDE68A");
+            map.setPaintProperty(layer.id, "line-opacity", isSat ? 0.56 : 0.96);
           }
           continue;
         }

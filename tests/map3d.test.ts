@@ -13,6 +13,7 @@ import {
   SATELLITE_MAX_ZOOM,
   SCULPTED_ROOFS_LAYER_ID,
   SCULPTED_ROOFS_SOURCE_ID,
+  TOWER_FACADES_LAYER_ID,
 } from "@/components/map/map3d";
 import { ENV_LANDMARKS_LABEL_LAYER_ID, ROUTE_ARROWS_LAYER_ID } from "@/components/map/mapLayers";
 import { buildCity3dSceneGeoJson } from "@/components/map/mapTrees";
@@ -120,6 +121,7 @@ describe("3D map vehicle sprites, pins & geometry", () => {
     expect(BUILDINGS_ROOF_CAP_LAYER_ID).toBe("cargo-buildings-roof-cap");
     expect(SCULPTED_ROOFS_SOURCE_ID).toBe("cargo-sculpted-real-roofs");
     expect(SCULPTED_ROOFS_LAYER_ID).toBe("cargo-sculpted-real-roofs-3d");
+    expect(TOWER_FACADES_LAYER_ID).toBe("cargo-overture-tower-facades-3d");
     expect(ENV_LANDMARKS_LABEL_LAYER_ID).toBe("cargo-env-landmarks-labels");
     expect(ROUTE_ARROWS_LAYER_ID).toBe("cargo-route-arrows");
     expect(SATELLITE_MAX_ZOOM).toBe(17);
