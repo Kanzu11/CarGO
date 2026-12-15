@@ -9,6 +9,7 @@ import {
   setWorkerUrl,
   type ErrorEvent,
   type MapMouseEvent,
+  type StyleSpecification,
 } from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapControls } from "@/components/map/MapControls";
@@ -78,6 +79,38 @@ export interface MapCanvasProps {
   onCrosshairSettled?: (coords: LngLat) => void;
   controlsClassName?: string;
   className?: string;
+}
+
+const BASE_STYLE_CACHE_KEY = "cargo-base-style-v1";
+
+function getCachedBaseStyle(): StyleSpecification | null {
+  try {
+    const raw = window.localStorage.getItem(BASE_STYLE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StyleSpecification;
+    if (parsed && parsed.version === 8 && parsed.sources && Array.isArray(parsed.layers)) {
+      return parsed;
+    }
+  } catch {
+    // Ignore storage read failures
+  }
+  return null;
+}
+
+function saveCachedBaseStyle(style: StyleSpecification | undefined): void {
+  if (!style || style.version !== 8) return;
+  try {
+    const cleanSources = Object.fromEntries(
+      Object.entries(style.sources ?? {}).filter(([k]) => !k.startsWith("cargo-")),
+    );
+    const cleanLayers = (style.layers ?? []).filter((l) => !l.id.startsWith("cargo-"));
+    const serialized = JSON.stringify({ ...style, sources: cleanSources, layers: cleanLayers });
+    if (serialized.length < 350_000) {
+      window.localStorage.setItem(BASE_STYLE_CACHE_KEY, serialized);
+    }
+  } catch {
+    // Ignore storage quota failures
+  }
 }
 
 function cityTargetZoom(cityZoom: number, variant: "mobile" | "dispatch"): number {
@@ -171,9 +204,13 @@ export default function MapCanvas({
     setWorkerUrl(`${window.location.origin}/maplibre-gl-worker.mjs`);
     setMaxParallelImageRequests(latestRef.current.perfTier === "lite" ? 6 : 12);
 
+    const cachedBaseStyle = getCachedBaseStyle();
+    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+    const cappedPixelRatio = Math.min(dpr, latestRef.current.perfTier === "lite" ? 1.25 : 1.6);
+
     const map = new MapLibreMap({
       container,
-      style: OPENFREEMAP_POSITRON_STYLE,
+      style: cachedBaseStyle ?? OPENFREEMAP_POSITRON_STYLE,
       center: initialCity.center,
       zoom: cityTargetZoom(initialCity.zoom, variant),
       minZoom: MAP_MIN_ZOOM,
@@ -181,7 +218,11 @@ export default function MapCanvas({
       pitch: initial3d ? initialCity.pitch : 0,
       bearing: initial3d ? initialCity.bearing : 0,
       maxPitch: 68,
-      fadeDuration: 120,
+      pixelRatio: cappedPixelRatio,
+      validateStyle: false,
+      refreshExpiredTiles: false,
+      crossSourceCollisions: false,
+      fadeDuration: 100,
       maxTileCacheSize: 96,
       attributionControl: false,
       transformRequest: (url, resourceType) => ({
@@ -214,6 +255,9 @@ export default function MapCanvas({
 
     const setupStyle = () => {
       if (map.getLayer(ROUTE_MAIN_LAYER_ID)) return;
+      if (!cachedBaseStyle && !fallbackUsed) {
+        saveCachedBaseStyle(map.getStyle());
+      }
       const {
         map3dEnabled: is3d,
         mapStyleMode: currentStyleMode,
@@ -235,7 +279,7 @@ export default function MapCanvas({
       deferredTimer = window.setTimeout(() => {
         applyTerrainAndHillshade(map, is3d && tier === "full" && !blocked);
         scheduleSculptRefresh();
-      }, 500);
+      }, 750);
     };
 
     map.on("style.load", setupStyle);

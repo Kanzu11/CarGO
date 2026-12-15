@@ -337,7 +337,7 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
               type: "fill-extrusion",
               source: osmRef.source,
               "source-layer": osmRef.sourceLayer,
-              minzoom: 11.4,
+              minzoom: 15.2,
               layout: {
                 visibility: visible ? "visible" : "none",
                 "fill-extrusion-rounded-corner-distance": 0.35,
@@ -348,18 +348,18 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
                   "interpolate",
                   ["linear"],
                   ["zoom"],
-                  11.4,
+                  15.2,
                   0,
-                  12.4,
+                  15.5,
                   ["max", 0, ["-", osmHeightScalar, 0.35]],
                 ],
                 "fill-extrusion-height": [
                   "interpolate",
                   ["linear"],
                   ["zoom"],
-                  11.4,
+                  15.2,
                   0,
-                  12.4,
+                  15.5,
                   osmHeightScalar,
                 ],
                 "fill-extrusion-opacity": 0.98,
@@ -541,8 +541,12 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
           type: "fill-extrusion",
           source: OVERTURE_BUILDINGS_SOURCE_ID,
           "source-layer": "building",
-          minzoom: 13.6,
-          filter: ["!=", ["get", "has_parts"], true],
+          minzoom: 14.5,
+          filter: [
+            "all",
+            ["!=", ["get", "has_parts"], true],
+            [">=", overtureHeightScalar, 14],
+          ],
           layout: {
             visibility: visible ? "visible" : "none",
             "fill-extrusion-rounded-corner-distance": 0.35,
@@ -553,18 +557,18 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
               "interpolate",
               ["linear"],
               ["zoom"],
-              13.6,
+              14.5,
               0,
-              14.2,
+              14.8,
               ["max", 0, ["-", overtureHeightScalar, 0.35]],
             ],
             "fill-extrusion-height": [
               "interpolate",
               ["linear"],
               ["zoom"],
-              13.6,
+              14.5,
               0,
-              14.2,
+              14.8,
               overtureHeightScalar,
             ],
             "fill-extrusion-opacity": 0.98,
@@ -994,19 +998,19 @@ export function applyMapLanguage(map: MapLibreMap, locale: Locale): void {
   ] =
     locale === "am"
       ? [
-          "coalesce",
-          ["get", "name:am"],
-          ["get", "name:nonlatin"],
-          ["get", "name"],
-          ["get", "name:en"],
-        ]
+        "coalesce",
+        ["get", "name:am"],
+        ["get", "name:nonlatin"],
+        ["get", "name"],
+        ["get", "name:en"],
+      ]
       : [
-          "coalesce",
-          ["get", "name:en"],
-          ["get", "name_en"],
-          ["get", "name:latin"],
-          ["get", "name"],
-        ];
+        "coalesce",
+        ["get", "name:en"],
+        ["get", "name_en"],
+        ["get", "name:latin"],
+        ["get", "name"],
+      ];
 
   for (const layer of layers) {
     if (layer.type !== "symbol") continue;

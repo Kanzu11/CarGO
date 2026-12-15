@@ -1,18 +1,11 @@
 "use client";
 
-import { Bike, Bus, Car, Truck, type LucideIcon } from "lucide-react";
-import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
 import { formatEtb, getStrings, localizeTier } from "@/lib/i18n";
 import { useFleetStore } from "@/store/useFleetStore";
 import type { Tier } from "@/types/fleet";
 
-const TIER_ICONS: Record<Tier, LucideIcon> = {
-  bajaj: Bike,
-  economy: Car,
-  minivan: Bus,
-  cargo: Truck,
-};
+import { Vehicle3dPreview } from "./Vehicle3dPreview";
 
 const TIER_ACCENTS: Record<Tier, { idle: string; selected: string; activeRow: string }> = {
   bajaj: {
@@ -52,7 +45,6 @@ export function TierRow({ tier, etaMin, fareEtb, selected, onSelect }: TierRowPr
   const locale = useFleetStore((s) => s.locale);
   const meta = localizeTier(tier, locale);
   const s = getStrings(locale);
-  const Glyph = TIER_ICONS[tier];
   const accent = TIER_ACCENTS[tier];
 
   return (
@@ -69,11 +61,13 @@ export function TierRow({ tier, etaMin, fareEtb, selected, onSelect }: TierRowPr
       <div className="flex min-w-0 flex-1 items-center gap-2.5">
         <span
           className={cn(
-            "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors",
-            selected ? accent.selected : accent.idle,
+            "relative flex h-11 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border p-0.5 transition-all",
+            selected
+              ? cn(accent.selected, "shadow-inner")
+              : cn(accent.idle, "bg-slate-900/5 dark:bg-white/5"),
           )}
         >
-          <Icon icon={Glyph} size={18} />
+          <Vehicle3dPreview tier={tier} selected={selected} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1.5">

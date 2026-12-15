@@ -26,7 +26,7 @@ export const TIERS: Record<Tier, TierMetadata> = {
   bajaj: {
     id: "bajaj",
     name: "Bajaj",
-    tagline: "Nimble 3-wheeler for local streets",
+    tagline: "Bajaj RE · 3-wheeler for local streets",
     capacityLabel: "3 seats",
     seats: 3,
     baseEtb: 20,
@@ -42,7 +42,7 @@ export const TIERS: Record<Tier, TierMetadata> = {
   economy: {
     id: "economy",
     name: "Economy",
-    tagline: "Everyday sedan for city rides",
+    tagline: "Toyota Corolla / Vitz blue-white taxi",
     capacityLabel: "4 seats",
     seats: 4,
     baseEtb: 60,
@@ -58,7 +58,7 @@ export const TIERS: Record<Tier, TierMetadata> = {
   minivan: {
     id: "minivan",
     name: "Minivan",
-    tagline: "Groups, airport luggage & family trips",
+    tagline: "Toyota HiAce minibus · groups & luggage",
     capacityLabel: "7 seats",
     seats: 7,
     baseEtb: 90,
@@ -74,7 +74,7 @@ export const TIERS: Record<Tier, TierMetadata> = {
   cargo: {
     id: "cargo",
     name: "Cargo",
-    tagline: "Light commercial pickup & box delivery",
+    tagline: "Isuzu NPR · box truck & freight delivery",
     capacityLabel: "1,000 kg",
     seats: 2,
     baseEtb: 150,

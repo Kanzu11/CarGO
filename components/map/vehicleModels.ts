@@ -314,9 +314,10 @@ function tierBodyColor(tier: Tier, status: VehicleStatus, isPlayerDriver = false
         glassTop: "#334155",
       };
     case "economy":
+      // Authentic Ethiopian Blue & White Toyota Corolla / Vitz taxi livery
       return {
-        lower: "#E2E8F0",
-        mid: "#F8FAFC",
+        lower: "#0284C7",
+        mid: "#0EA5E9",
         shoulder: "#FFFFFF",
         upper: "#FFFFFF",
         glassBase: "#0F172A",
@@ -695,53 +696,58 @@ export function buildFleet3dFeatureCollection(
         );
         appendFrontAndRearFascia(features, v.position, 1.42, -1.44, 1.54, v.bearing, v.id, scale, true);
 
-        // Curved front mudguard + scooter front shield with yellow Ethiopian trim band
+        // Curved black mudguard + sky-blue front shield with yellow Ethiopian trim band & chrome badge
         features.push(
-          buildCurvedCarSlice3d(v.position, 1.12, 0, 0.72, 0.56, v.bearing, 0.34, 0.74, palette.mid, v.id, 0.5, 0.88, 0.96, scale),
+          buildCurvedCarSlice3d(v.position, 1.14, 0, 0.74, 0.46, v.bearing, 0.34, 0.76, "#0F172A", v.id, 0.5, 0.86, 0.96, scale),
           buildCurvedCarSlice3d(v.position, 0.86, 0, 0.98, 1.18, v.bearing, 0.34, 1.02, palette.mid, v.id, 0.38, 0.88, 0.94, scale),
-          buildCurvedCarSlice3d(v.position, 1.02, 0, 0.24, 1.06, v.bearing, 0.66, 0.82, "#FACC15", v.id, 0.5, 0.85, 0.98, scale),
-          // Open passenger compartment + dark bench seat + rear engine tub
+          buildCurvedCarSlice3d(v.position, 1.02, 0, 0.24, 1.08, v.bearing, 0.66, 0.82, "#FACC15", v.id, 0.5, 0.85, 0.98, scale),
+          buildSculptedHull3dPolygon(v.position, 1.32, 0, 0.08, 0.26, v.bearing, 0.88, 0.98, "#E2E8F0", v.id, 0.9, 0.9, scale),
+          // Open passenger compartment + dark leather bench seat + rear engine cowl
           buildCurvedCarSlice3d(v.position, -0.45, 0, 2.08, 1.72, v.bearing, 0.34, 1.06, palette.lower, v.id, 0.78, 0.86, 0.98, scale),
-          buildSculptedHull3dPolygon(v.position, -0.35, 0, 0.85, 1.38, v.bearing, 1.06, 1.34, "#1E293B", v.id, 0.85, 0.85, scale),
-          // 2-step raked windshield
+          buildSculptedHull3dPolygon(v.position, -0.35, 0, 0.88, 1.36, v.bearing, 1.06, 1.34, "#1E293B", v.id, 0.85, 0.85, scale),
+          // 2-step raked windshield with black gasket frame
           buildCurvedCarSlice3d(v.position, 0.44, 0, 0.62, 1.44, v.bearing, 1.02, 1.42, palette.glassBase, v.id, 0.74, 0.92, 0.98, scale),
           buildCurvedCarSlice3d(v.position, 0.32, 0, 0.48, 1.34, v.bearing, 1.42, 1.72, palette.glassMid, v.id, 0.76, 0.92, 0.98, scale),
-          // 2-step arched canopy awning + crisp bright canvas top + status beacon
+          // Arched canopy ribs + bright off-white soft-top canvas + roof beacon
           buildCurvedCarSlice3d(v.position, -0.32, 0, 2.28, 1.66, v.bearing, 1.7, 1.9, palette.shoulder, v.id, 0.78, 0.88, 0.98, scale),
           buildCurvedCarSlice3d(v.position, -0.34, 0, 1.96, 1.4, v.bearing, 1.9, 2.08, palette.upper, v.id, 0.82, 0.88, 0.98, scale),
+          buildSculptedHull3dPolygon(v.position, 0.02, 0, 0.14, 1.44, v.bearing, 2.04, 2.12, "#38BDF8", v.id, 0.92, 0.92, scale),
+          buildSculptedHull3dPolygon(v.position, -0.82, 0, 0.14, 1.42, v.bearing, 2.02, 2.1, "#38BDF8", v.id, 0.92, 0.92, scale),
           buildSculptedHull3dPolygon(v.position, -0.1, 0, 0.56, 0.74, v.bearing, 2.08, 2.32, statusAccent, v.id, 0.76, 0.76, scale),
         );
         break;
       }
 
       case "economy": {
-        // 4 detailed tires with silver hubs
+        // 4 detailed tires with silver alloy hubs
         appendDetailedWheel(features, v.position, 1.38, -0.96, v.bearing, v.id, scale);
         appendDetailedWheel(features, v.position, 1.38, 0.96, v.bearing, v.id, scale);
         appendDetailedWheel(features, v.position, -1.38, -0.96, v.bearing, v.id, scale);
         appendDetailedWheel(features, v.position, -1.38, 0.96, v.bearing, v.id, scale);
 
-        // Dark rocker skirt & detailed fascia + side mirrors
+        // Dark rocker skirt, fascia & chrome Toyota grille bar + body-colored mirrors
         features.push(
           buildCurvedCarSlice3d(v.position, 0, 0, 4.58, 1.92, v.bearing, 0.14, 0.4, "#1E293B", v.id, 0.68, 0.78, 0.96, scale),
+          buildSculptedHull3dPolygon(v.position, 2.29, 0, 0.08, 0.86, v.bearing, 0.5, 0.6, "#E2E8F0", v.id, 0.9, 0.9, scale),
         );
         appendFrontAndRearFascia(features, v.position, 2.26, -2.26, 1.84, v.bearing, v.id, scale, false);
         appendSideMirrors(features, v.position, 0.64, 1.08, v.bearing, palette.shoulder, v.id, scale);
 
-        // Contoured 12-vertex 3-box body + sloped hood/trunk + rear lip spoiler
+        // Authentic Ethiopian Blue-and-White Corolla / Vitz Taxi body + white beltline & TAXI roof dome
         features.push(
           buildCurvedCarSlice3d(v.position, 0, 0, 4.5, 1.9, v.bearing, 0.4, 0.86, palette.mid, v.id, 0.66, 0.78, 0.96, scale),
-          buildCurvedCarSlice3d(v.position, 0, 0, 4.34, 1.82, v.bearing, 0.86, 1.02, palette.lower, v.id, 0.66, 0.8, 0.97, scale),
-          buildCurvedCarSlice3d(v.position, 1.42, 0, 1.24, 1.68, v.bearing, 1.02, 1.1, palette.shoulder, v.id, 0.68, 0.92, 0.98, scale),
+          buildCurvedCarSlice3d(v.position, 0, 0, 4.38, 1.84, v.bearing, 0.86, 1.02, palette.shoulder, v.id, 0.66, 0.8, 0.97, scale),
+          buildCurvedCarSlice3d(v.position, 1.42, 0, 1.24, 1.66, v.bearing, 1.02, 1.1, palette.shoulder, v.id, 0.68, 0.92, 0.98, scale),
           buildSculptedHull3dPolygon(v.position, -2.14, 0, 0.22, 1.48, v.bearing, 1.02, 1.14, "#CBD5E1", v.id, 0.9, 0.85, scale),
           // 3-step raked glass greenhouse (~38 deg sloped windshield & rear window)
           buildCurvedCarSlice3d(v.position, -0.2, 0, 2.58, 1.66, v.bearing, 1.02, 1.24, palette.glassBase, v.id, 0.72, 0.78, 0.97, scale),
           buildCurvedCarSlice3d(v.position, -0.24, 0, 2.26, 1.54, v.bearing, 1.24, 1.44, palette.glassMid, v.id, 0.74, 0.8, 0.97, scale),
           buildCurvedCarSlice3d(v.position, -0.28, 0, 1.98, 1.42, v.bearing, 1.44, 1.6, palette.glassTop, v.id, 0.78, 0.82, 0.98, scale),
-          // Crisp painted roof crown + panoramic sunroof + status taxi dome
+          // Crisp white sedan roof + dark glass strip + yellow Ethiopian TAXI sign + live status beacon
           buildCurvedCarSlice3d(v.position, -0.3, 0, 1.72, 1.38, v.bearing, 1.6, 1.76, palette.upper, v.id, 0.84, 0.84, 0.98, scale),
           buildSculptedHull3dPolygon(v.position, -0.25, 0, 0.88, 0.94, v.bearing, 1.76, 1.79, "#0F172A", v.id, 0.9, 0.9, scale),
-          buildSculptedHull3dPolygon(v.position, 0.14, 0, 0.46, 0.78, v.bearing, 1.79, 2.04, statusAccent, v.id, 0.8, 0.8, scale),
+          buildSculptedHull3dPolygon(v.position, 0.16, 0, 0.3, 0.74, v.bearing, 1.78, 1.9, "#FACC15", v.id, 0.85, 0.85, scale),
+          buildSculptedHull3dPolygon(v.position, 0.16, 0, 0.44, 0.62, v.bearing, 1.9, 2.08, statusAccent, v.id, 0.8, 0.8, scale),
         );
         break;
       }
@@ -753,14 +759,16 @@ export function buildFleet3dFeatureCollection(
         appendDetailedWheel(features, v.position, -1.58, -1.06, v.bearing, v.id, scale, 0.82, 0.38);
         appendDetailedWheel(features, v.position, -1.58, 1.06, v.bearing, v.id, scale, 0.82, 0.38);
 
-        // Dark bumper pan + fascia + side mirrors
+        // Dark bumper pan + steel front bull bar + Toyota silver grille + fascia + side mirrors
         features.push(
           buildCurvedCarSlice3d(v.position, 0, 0, 5.18, 2.1, v.bearing, 0.16, 0.46, "#1E293B", v.id, 0.76, 0.88, 0.98, scale),
+          buildSculptedHull3dPolygon(v.position, 2.6, 0, 0.12, 1.38, v.bearing, 0.36, 0.7, "#0F172A", v.id, 0.9, 0.9, scale),
+          buildSculptedHull3dPolygon(v.position, 2.57, 0, 0.08, 0.96, v.bearing, 0.74, 0.86, "#E2E8F0", v.id, 0.9, 0.9, scale),
         );
         appendFrontAndRearFascia(features, v.position, 2.56, -2.56, 2.02, v.bearing, v.id, scale, false);
         appendSideMirrors(features, v.position, 1.55, 1.18, v.bearing, palette.shoulder, v.id, scale);
 
-        // Ethiopian two-tone lower blue + white upper beltline + 3-step raked glass + silver roof rack
+        // Ethiopian Toyota HiAce two-tone blue lower + white upper + raked glass + steel luggage rack & crossbars
         features.push(
           buildCurvedCarSlice3d(v.position, 0, 0, 5.1, 2.08, v.bearing, 0.46, 1.04, palette.lower, v.id, 0.74, 0.88, 0.98, scale),
           buildCurvedCarSlice3d(v.position, -0.04, 0, 4.88, 2.02, v.bearing, 1.04, 1.24, palette.shoulder, v.id, 0.78, 0.9, 0.99, scale),
@@ -768,9 +776,12 @@ export function buildFleet3dFeatureCollection(
           buildCurvedCarSlice3d(v.position, -0.1, 0, 4.18, 1.82, v.bearing, 1.46, 1.68, palette.glassMid, v.id, 0.82, 0.9, 0.99, scale),
           buildCurvedCarSlice3d(v.position, -0.14, 0, 3.96, 1.74, v.bearing, 1.68, 1.86, palette.glassTop, v.id, 0.84, 0.9, 0.99, scale),
           buildCurvedCarSlice3d(v.position, -0.16, 0, 3.74, 1.72, v.bearing, 1.86, 2.08, palette.upper, v.id, 0.86, 0.9, 0.99, scale),
-          // Left & right rooftop luggage rails + status lightbar
-          buildSculptedHull3dPolygon(v.position, -0.38, -0.64, 2.55, 0.14, v.bearing, 2.08, 2.18, "#94A3B8", v.id, 0.9, 0.9, scale),
-          buildSculptedHull3dPolygon(v.position, -0.38, 0.64, 2.55, 0.14, v.bearing, 2.08, 2.18, "#94A3B8", v.id, 0.9, 0.9, scale),
+          // Left & right rooftop luggage rails + 2 crossbars + illuminated route visor
+          buildSculptedHull3dPolygon(v.position, -0.38, -0.64, 2.55, 0.14, v.bearing, 2.08, 2.2, "#94A3B8", v.id, 0.9, 0.9, scale),
+          buildSculptedHull3dPolygon(v.position, -0.38, 0.64, 2.55, 0.14, v.bearing, 2.08, 2.2, "#94A3B8", v.id, 0.9, 0.9, scale),
+          buildSculptedHull3dPolygon(v.position, 0.4, 0, 0.1, 1.28, v.bearing, 2.12, 2.2, "#CBD5E1", v.id, 0.9, 0.9, scale),
+          buildSculptedHull3dPolygon(v.position, -0.95, 0, 0.1, 1.28, v.bearing, 2.12, 2.2, "#CBD5E1", v.id, 0.9, 0.9, scale),
+          buildSculptedHull3dPolygon(v.position, 0.98, 0, 0.28, 0.86, v.bearing, 2.08, 2.24, "#FACC15", v.id, 0.85, 0.85, scale),
           buildSculptedHull3dPolygon(v.position, 0.34, 0, 0.64, 0.96, v.bearing, 2.08, 2.38, statusAccent, v.id, 0.8, 0.8, scale),
         );
         break;
@@ -783,25 +794,28 @@ export function buildFleet3dFeatureCollection(
         appendDetailedWheel(features, v.position, -1.78, -1.18, v.bearing, v.id, scale, 0.94, 0.46);
         appendDetailedWheel(features, v.position, -1.78, 1.18, v.bearing, v.id, scale, 0.94, 0.46);
 
-        // Exposed heavy charcoal chassis frame + truck fascia + mirrors
+        // Exposed heavy charcoal chassis frame + chrome Isuzu badge bar + truck fascia + mirrors
         features.push(
           buildSculptedHull3dPolygon(v.position, 0, 0, 6.28, 2.26, v.bearing, 0.18, 0.78, "#1E293B", v.id, 0.84, 0.92, scale),
+          buildSculptedHull3dPolygon(v.position, 3.09, 0, 0.08, 1.12, v.bearing, 1.05, 1.2, "#E2E8F0", v.id, 0.9, 0.9, scale),
         );
         appendFrontAndRearFascia(features, v.position, 3.08, -3.08, 2.16, v.bearing, v.id, scale, false);
         appendSideMirrors(features, v.position, 2.35, 1.24, v.bearing, "#1E293B", v.id, scale);
 
-        // Tilt-forward white cab + 2-step raked cab windshield + aerodynamic roof wind deflector
+        // Ethiopian Isuzu NPR flat-front white tilt cab + raked windshield + wind deflector
         features.push(
           buildCurvedCarSlice3d(v.position, 2.06, 0, 1.94, 2.12, v.bearing, 0.78, 1.56, palette.lower, v.id, 0.76, 0.94, 0.98, scale),
           buildCurvedCarSlice3d(v.position, 2.02, 0, 1.78, 1.98, v.bearing, 1.56, 1.9, palette.glassBase, v.id, 0.8, 0.95, 0.98, scale),
           buildCurvedCarSlice3d(v.position, 1.96, 0, 1.62, 1.88, v.bearing, 1.9, 2.18, palette.glassMid, v.id, 0.82, 0.95, 0.99, scale),
           buildCurvedCarSlice3d(v.position, 1.9, 0, 1.48, 1.84, v.bearing, 2.18, 2.4, palette.lower, v.id, 0.84, 0.95, 0.99, scale),
-          buildSculptedHull3dPolygon(v.position, 1.58, 0, 0.92, 1.7, v.bearing, 2.4, 2.7, palette.shoulder, v.id, 0.74, 0.96, scale),
+          buildSculptedHull3dPolygon(v.position, 1.58, 0, 0.92, 1.7, v.bearing, 2.4, 2.74, palette.shoulder, v.id, 0.74, 0.96, scale),
           buildSculptedHull3dPolygon(v.position, 2.05, 0, 0.64, 0.96, v.bearing, 2.4, 2.74, statusAccent, v.id, 0.82, 0.82, scale),
-          // High-cube cargo box (physical gap behind cab) with orange stripe + white walls + aluminum cap
+          // High-cube cargo box (physical gap behind cab) with orange stripe + white panels + ribbed aluminum roof
           buildSculptedHull3dPolygon(v.position, -1.12, 0, 3.92, 2.32, v.bearing, 0.78, 1.48, palette.mid, v.id, 0.96, 0.96, scale),
           buildSculptedHull3dPolygon(v.position, -1.12, 0, 3.92, 2.32, v.bearing, 1.48, 2.78, palette.shoulder, v.id, 0.96, 0.96, scale),
           buildSculptedHull3dPolygon(v.position, -1.12, 0, 3.76, 2.18, v.bearing, 2.78, 2.98, palette.upper, v.id, 0.96, 0.96, scale),
+          buildSculptedHull3dPolygon(v.position, -0.25, 0, 0.14, 2.08, v.bearing, 2.98, 3.04, "#94A3B8", v.id, 0.95, 0.95, scale),
+          buildSculptedHull3dPolygon(v.position, -1.95, 0, 0.14, 2.08, v.bearing, 2.98, 3.04, "#94A3B8", v.id, 0.95, 0.95, scale),
         );
         break;
       }

@@ -685,22 +685,22 @@ const TIER_AM: Record<Tier, { name: string; capacityLabel: string; tagline: stri
   bajaj: {
     name: "ባጃጅ",
     capacityLabel: "3 መቀመጫ",
-    tagline: "ለከተማ መንገዶች ፈጣን ባለ 3 እግር",
+    tagline: "ባጃጅ RE · ለአጭር የከተማ ጉዞ",
   },
   economy: {
     name: "ኢኮኖሚ",
     capacityLabel: "4 መቀመጫ",
-    tagline: "ለዕለታዊ የከተማ ጉዞ ምቹ ሴዳን",
+    tagline: "ቶዮታ ኮሮላ / ቪትዝ ሰማያዊ-ነጭ ታክሲ",
   },
   minivan: {
     name: "ሚኒቫን",
     capacityLabel: "7 መቀመጫ",
-    tagline: "ለቡድን፣ ለሻንጣ እና ለቤተሰብ ጉዞ",
+    tagline: "ቶዮታ ሃይኤስ ሚኒባስ · ለቡድንና ሻንጣ",
   },
   cargo: {
     name: "ካርጎ",
     capacityLabel: "1,000 ኪ.ግ",
-    tagline: "ቀላል የጭነት እና የእቃ ማጓጓዣ",
+    tagline: "አይሱዙ NPR · የእቃ እና የንግድ ጭነት",
   },
 };
 
@@ -708,22 +708,22 @@ const TIER_EN: Record<Tier, { name: string; capacityLabel: string; tagline: stri
   bajaj: {
     name: "Bajaj",
     capacityLabel: "3 seats",
-    tagline: "Nimble 3-wheeler for local streets",
+    tagline: "Bajaj RE · 3-wheeler for local streets",
   },
   economy: {
     name: "Economy",
     capacityLabel: "4 seats",
-    tagline: "Everyday sedan for city rides",
+    tagline: "Toyota Corolla / Vitz blue-white taxi",
   },
   minivan: {
     name: "Minivan",
     capacityLabel: "7 seats",
-    tagline: "Groups, airport luggage & family trips",
+    tagline: "Toyota HiAce minibus · groups & luggage",
   },
   cargo: {
     name: "Cargo",
     capacityLabel: "1,000 kg",
-    tagline: "Light commercial pickup & box delivery",
+    tagline: "Isuzu NPR · box truck & freight delivery",
   },
 };
 

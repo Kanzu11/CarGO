@@ -6,6 +6,7 @@ import {
   buildFleet3dFeatureCollection,
   resolveVehicleZoomScale,
 } from "@/components/map/vehicleModels";
+import { projectIsoPoint } from "@/components/rider/Vehicle3dPreview";
 import { CITIES } from "@/lib/cities";
 import { buildNearbyAreaTileUrls, lngLatToTileXY } from "@/lib/pwaCache";
 
@@ -118,7 +119,37 @@ describe("PWA nearby tile pre-warming, fast bounds culling & realistic 3D cars",
     expect(ids.has("B1")).toBe(true);
     expect(ids.has("OFF-SEL")).toBe(true);
     expect(ids.has("OFF-UNSEL")).toBe(false);
-    // Compact unselected B1 emits 5 parts vs 14 in full LOD
+    // Compact unselected B1 emits 5 parts vs full LOD
     expect(culled.features.filter((f) => f.properties?.id === "B1")).toHaveLength(5);
+  });
+
+  it("models authentic Ethiopian street livery and isometric 3D projection for tier cards", () => {
+    const economy3d = buildFleet3dFeatureCollection(
+      [
+        {
+          id: "ECO-ETH",
+          tier: "economy",
+          status: "idle",
+          position: [38.75, 9.03],
+          bearing: 0,
+          plate: "3-A 41209",
+          selected: true,
+        },
+      ],
+      16,
+    );
+    const economyColors = new Set(economy3d.features.map((f) => f.properties?.color));
+    expect(economyColors.has("#0EA5E9")).toBe(true); // Sky-blue lower taxi body
+    expect(economyColors.has("#FFFFFF")).toBe(true); // White upper beltline/roof
+    expect(economyColors.has("#FACC15")).toBe(true); // Yellow TAXI crown
+
+    const base = projectIsoPoint({ x: 0, y: 0, z: 0 });
+    const elevated = projectIsoPoint({ x: 0, y: 0, z: 2 });
+    const forward = projectIsoPoint({ x: 2, y: 0, z: 0 });
+    const leftSide = projectIsoPoint({ x: 0, y: 2, z: 0 });
+
+    expect(elevated.y).toBeLessThan(base.y);
+    expect(forward.x).toBeGreaterThan(base.x);
+    expect(leftSide.x).toBeLessThan(base.x);
   });
 });

@@ -150,10 +150,10 @@ export function useAnimatedFleetLayer({
         }
 
         const minIntervalMs = movingCamera
-          ? 75
+          ? 95
           : perfTierRef.current === "lite"
-            ? 65
-            : 45;
+            ? 85
+            : 55;
 
         if (is3d && ts - last3dTs >= minIntervalMs) {
           const mapBounds = map.getBounds();
