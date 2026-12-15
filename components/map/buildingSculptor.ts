@@ -2,10 +2,11 @@ import type { Feature, FeatureCollection, Geometry, Polygon, Position } from "ge
 import type { LngLat } from "@/types/fleet";
 
 export const DEFAULT_UNMEASURED_WALL_H = 6.8;
-const MAX_SCULPTED_BUILDINGS = 180;
+const MAX_SCULPTED_BUILDINGS = 300;
 const DEDUPE_GRID_DEG = 0.00004; // ~4.4m at Ethiopian latitudes
 const EARTH_M_PER_DEG_LAT = 111_320;
-const BOUNDS_PAD_DEG = 0.001;
+export const SCULPTOR_BOUNDS_PAD_DEG = 0.0045; // ~500m wider colored building perimeter
+const MAX_FEATURE_CACHE_ENTRIES = 2500;
 
 export interface BoundsBox {
   west: number;
@@ -41,11 +42,14 @@ export type SculptedFeature = Feature<
 
 const ETHIOPIAN_ROOF_PALETTE = [
   "#7B8794", // galvanized zinc sheet
-  "#9E4B3B", // terracotta iron sheet
-  "#425E78", // slate-blue roofing
-  "#78644B", // weathered bronze sheet
-  "#3B614E", // highland forest-green sheet
+  "#A94E3D", // terracotta iron sheet
+  "#3F668A", // slate-blue roofing
+  "#856A4C", // weathered bronze sheet
+  "#386A54", // highland forest-green sheet
+  "#B58654", // warm sandstone tile
 ] as const;
+
+const SCULPTED_FEATURE_CACHE = new Map<string, SculptedFeature[]>();
 
 const COMMERCIAL_CATEGORIES = new Set([
   "commercial",
@@ -646,10 +650,10 @@ export function isGeometryNearBounds(geom: Geometry, bounds: BoundsBox): boolean
   }
   if (!ring || ring.length === 0) return false;
 
-  const w = bounds.west - BOUNDS_PAD_DEG;
-  const e = bounds.east + BOUNDS_PAD_DEG;
-  const s = bounds.south - BOUNDS_PAD_DEG;
-  const n = bounds.north + BOUNDS_PAD_DEG;
+  const w = bounds.west - SCULPTOR_BOUNDS_PAD_DEG;
+  const e = bounds.east + SCULPTOR_BOUNDS_PAD_DEG;
+  const s = bounds.south - SCULPTOR_BOUNDS_PAD_DEG;
+  const n = bounds.north + SCULPTOR_BOUNDS_PAD_DEG;
 
   const first = ring[0];
   if (first && typeof first[0] === "number" && typeof first[1] === "number") {
@@ -724,7 +728,29 @@ export function sculptBuildingBatch(
 
   const features: SculptedFeature[] = [];
   for (const item of nearest) {
-    const sculpted = sculptRealBuildingFeature(item.raw);
+    const props = item.raw.properties ?? {};
+    const ring = extractPrimaryRing(item.raw.geometry);
+    const firstPt = ring?.[0];
+    const cacheKey =
+      firstPt && typeof firstPt[0] === "number" && typeof firstPt[1] === "number"
+        ? `${firstPt[0].toFixed(6)}:${firstPt[1].toFixed(6)}:${String(props.render_height ?? props.height ?? props.num_floors ?? "")}:${String(props.class ?? props.building ?? "")}:${String(props.roof_color ?? props["roof:colour"] ?? "")}:${ring?.length ?? 0}`
+        : null;
+
+    let sculpted: SculptedFeature[] | undefined;
+    if (cacheKey) {
+      sculpted = SCULPTED_FEATURE_CACHE.get(cacheKey);
+    }
+    if (!sculpted) {
+      sculpted = sculptRealBuildingFeature(item.raw);
+      if (cacheKey) {
+        if (SCULPTED_FEATURE_CACHE.size >= MAX_FEATURE_CACHE_ENTRIES) {
+          const oldest = SCULPTED_FEATURE_CACHE.keys().next().value;
+          if (oldest) SCULPTED_FEATURE_CACHE.delete(oldest);
+        }
+        SCULPTED_FEATURE_CACHE.set(cacheKey, sculpted);
+      }
+    }
+
     for (const f of sculpted) {
       features.push(f);
     }
