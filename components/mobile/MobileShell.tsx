@@ -12,6 +12,7 @@ import { Icon } from "@/components/ui/Icon";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useRoadRoute } from "@/hooks/useRoadRoute";
 import { useUserLocation } from "@/hooks/useUserLocation";
+import { resolveAppModeForUser } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { getStrings, localizePlaceName } from "@/lib/i18n";
 import { isActiveTripPhase } from "@/lib/tripMachine";
@@ -30,6 +31,7 @@ export function MobileShell() {
   const cityId = useFleetStore((s) => s.cityId);
   const locale = useFleetStore((s) => s.locale);
   const mode = useFleetStore((s) => s.mode);
+  const authUser = useFleetStore((s) => s.authUser);
   const riderStep = useFleetStore((s) => s.riderStep);
   const pickup = useFleetStore((s) => s.pickup);
   const destination = useFleetStore((s) => s.destination);
@@ -45,6 +47,7 @@ export function MobileShell() {
   const systemAnnouncement = useFleetStore((s) => s.systemAnnouncement);
 
   const s = getStrings(locale);
+  const effectiveMode = resolveAppModeForUser(authUser, mode);
 
   const activeRiderTrip = useMemo(
     () => (activeRiderTripId ? trips.find((t) => t.id === activeRiderTripId) : undefined),
@@ -62,18 +65,18 @@ export function MobileShell() {
   );
 
   const handleMapLocationPick = useMemo(() => {
-    if (mode !== "rider" || riderStep !== "location") return undefined;
+    if (effectiveMode !== "rider" || riderStep !== "location") return undefined;
     return pickingTarget === "pickup" ? setPickupFromCoords : setDestinationFromCoords;
-  }, [mode, riderStep, pickingTarget, setPickupFromCoords, setDestinationFromCoords]);
+  }, [effectiveMode, riderStep, pickingTarget, setPickupFromCoords, setDestinationFromCoords]);
 
   const riderRoadRoute = useRoadRoute(
     cityId,
-    mode === "rider" && destination ? pickup.coords : null,
-    mode === "rider" && destination ? destination.coords : null,
+    effectiveMode === "rider" && destination ? pickup.coords : null,
+    effectiveMode === "rider" && destination ? destination.coords : null,
   );
 
   const previewRoute = useMemo(() => {
-    if (mode === "rider") {
+    if (effectiveMode === "rider") {
       if (riderStep === "trip" && activeRiderTrip && isActiveTripPhase(activeRiderTrip.phase)) {
         return undefined;
       }
@@ -83,10 +86,10 @@ export function MobileShell() {
       return driverOffer.route;
     }
     return undefined;
-  }, [mode, riderStep, activeRiderTrip, riderRoadRoute, driverOffer, activeDriverTrip]);
+  }, [effectiveMode, riderStep, activeRiderTrip, riderRoadRoute, driverOffer, activeDriverTrip]);
 
   const followVehicleId = useMemo(() => {
-    if (mode === "rider") {
+    if (effectiveMode === "rider") {
       if (
         activeRiderTrip &&
         (activeRiderTrip.phase === "DRIVER_ASSIGNED" ||
@@ -105,23 +108,23 @@ export function MobileShell() {
       return playerVehicle?.id ?? null;
     }
     return null;
-  }, [mode, activeRiderTrip, activeDriverTrip, driverOnline, playerVehicle]);
+  }, [effectiveMode, activeRiderTrip, activeDriverTrip, driverOnline, playerVehicle]);
 
   const fitBoundsData = useMemo(() => {
-    if (mode === "rider" && riderStep === "tier" && previewRoute && previewRoute.length >= 2) {
+    if (effectiveMode === "rider" && riderStep === "tier" && previewRoute && previewRoute.length >= 2) {
       return {
         coords: previewRoute,
         key: `${cityId}:${pickup.id}:${destination?.id ?? "none"}:tier`,
       };
     }
-    if (mode === "driver" && driverOffer && !activeDriverTrip) {
+    if (effectiveMode === "driver" && driverOffer && !activeDriverTrip) {
       return {
         coords: [...driverOffer.approachRoute, ...driverOffer.route] as LngLat[],
         key: `offer:${driverOffer.id}`,
       };
     }
     return { coords: null, key: undefined };
-  }, [mode, riderStep, previewRoute, cityId, pickup.id, destination?.id, driverOffer, activeDriverTrip]);
+  }, [effectiveMode, riderStep, previewRoute, cityId, pickup.id, destination?.id, driverOffer, activeDriverTrip]);
 
   const mapPadding = useMemo(() => {
     if (isDesktop) {
@@ -131,12 +134,12 @@ export function MobileShell() {
       return { top: 64, bottom: 76, left: 0, right: 0 };
     }
     const mobileBottom =
-      mode === "driver" ? 260 : riderStep === "trip" ? 245 : 300;
+      effectiveMode === "driver" ? 260 : riderStep === "trip" ? 245 : 300;
     return { top: 64, bottom: mobileBottom, left: 0, right: 0 };
-  }, [isDesktop, sheetMinimized, mode, riderStep]);
+  }, [isDesktop, sheetMinimized, effectiveMode, riderStep]);
 
   const sheetSummary =
-    mode === "driver"
+    effectiveMode === "driver"
       ? `${s.driver} · ${driverOnline ? s.online : s.offline}`
       : destination
         ? `${localizePlaceName(pickup, locale)} → ${localizePlaceName(destination, locale)}`
@@ -162,7 +165,7 @@ export function MobileShell() {
 
       {/* Thumb-friendly Liquid Glass Bottom Sheet (mobile) / Floating Panel (desktop) */}
       <section
-        aria-label={mode === "driver" ? s.driver : s.rider}
+        aria-label={effectiveMode === "driver" ? s.driver : s.rider}
         className="pointer-events-none fixed inset-x-0 bottom-0 z-30 md:inset-x-auto md:bottom-3 md:left-3 md:w-[400px]"
       >
         {systemAnnouncement && (
@@ -212,7 +215,7 @@ export function MobileShell() {
                 </div>
               }
             >
-              {mode === "driver" ? <DriverPanel /> : <RiderSheet onRequestGps={() => requestLocation(true)} />}
+              {effectiveMode === "driver" ? <DriverPanel /> : <RiderSheet onRequestGps={() => requestLocation(true)} />}
             </HydrationGate>
           </div>
         </div>

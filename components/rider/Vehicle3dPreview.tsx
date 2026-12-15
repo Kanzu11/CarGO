@@ -357,7 +357,7 @@ function renderBajaj(proj: IsoProjectionOptions) {
           frontFill: "#E2E8F0",
         }}
       />
-      {/* Sky-blue canvas rib & near-side rear tire */}
+      {/* Sky-blue canvas rib, rear spare wheel & near-side rear tire */}
       <IsoPrism
         proj={proj}
         box={{
@@ -372,6 +372,7 @@ function renderBajaj(proj: IsoProjectionOptions) {
           frontFill: "#0369A1",
         }}
       />
+      <IsoWheel cx={-1.32} y={0.05} cz={0.58} radius={0.22} depth={0.14} proj={proj} />
       <IsoWheel cx={-0.84} y={0.75} cz={0.28} radius={0.28} proj={proj} />
     </g>
   );
@@ -482,7 +483,7 @@ function renderCorollaTaxi(proj: IsoProjectionOptions) {
         }}
       />
 
-      {/* Raked dark glass greenhouse */}
+      {/* Raked dark glass greenhouse + specular windshield gleam */}
       <IsoPrism
         proj={proj}
         box={{
@@ -500,6 +501,26 @@ function renderCorollaTaxi(proj: IsoProjectionOptions) {
           sideFill: "#1E293B",
           frontFill: "#0F172A",
         }}
+      />
+      <polygon
+        points={toPointsString(
+          [
+            { x: 0.74, y: -0.36, z: 1.04 },
+            { x: 0.78, y: 0.14, z: 1.04 },
+            { x: 0.44, y: 0.08, z: 1.42 },
+            { x: 0.4, y: -0.34, z: 1.42 },
+          ],
+          proj,
+        )}
+        fill="rgba(186, 230, 253, 0.4)"
+      />
+      <line
+        x1={projectIsoPoint({ x: -0.2, y: 0.84, z: 0.42 }, proj).x}
+        y1={projectIsoPoint({ x: -0.2, y: 0.84, z: 0.42 }, proj).y}
+        x2={projectIsoPoint({ x: -0.18, y: 0.82, z: 0.94 }, proj).x}
+        y2={projectIsoPoint({ x: -0.18, y: 0.82, z: 0.94 }, proj).y}
+        stroke="rgba(15, 23, 42, 0.32)"
+        strokeWidth={0.7}
       />
 
       {/* Glossy white Corolla roof & signature yellow Ethiopian TAXI crown */}
@@ -719,6 +740,46 @@ function renderHiAceMinibus(proj: IsoProjectionOptions) {
       <IsoPrism
         proj={proj}
         box={{
+          x0: -0.62,
+          x1: -0.5,
+          y0: -0.56,
+          y1: 0.56,
+          z0: 1.86,
+          z1: 1.95,
+          topFill: "#E2E8F0",
+          sideFill: "#94A3B8",
+          frontFill: "#64748B",
+        }}
+      />
+      <IsoPrism
+        proj={proj}
+        box={{
+          x0: -0.16,
+          x1: -0.02,
+          y0: 0.82,
+          y1: 0.87,
+          z0: 1.14,
+          z1: 1.66,
+          topFill: "#FFFFFF",
+          sideFill: "#F8FAFC",
+          frontFill: "#E2E8F0",
+        }}
+      />
+      <polygon
+        points={toPointsString(
+          [
+            { x: 1.84, y: -0.4, z: 1.2 },
+            { x: 1.84, y: 0.22, z: 1.2 },
+            { x: 1.64, y: 0.16, z: 1.64 },
+            { x: 1.64, y: -0.36, z: 1.64 },
+          ],
+          proj,
+        )}
+        fill="rgba(186, 230, 253, 0.36)"
+      />
+      <IsoPrism
+        proj={proj}
+        box={{
           x0: 0.86,
           x1: 1.12,
           y0: -0.44,
@@ -801,6 +862,31 @@ function renderIsuzuTruck(proj: IsoProjectionOptions) {
           topFill: "#E2E8F0",
           sideFill: "#CBD5E1",
           frontFill: "#94A3B8",
+        }}
+      />
+      {[-1.55, -0.82, -0.1].map((rx) => (
+        <line
+          key={rx}
+          x1={projectIsoPoint({ x: rx, y: 0.945, z: 1.22 }, proj).x}
+          y1={projectIsoPoint({ x: rx, y: 0.945, z: 1.22 }, proj).y}
+          x2={projectIsoPoint({ x: rx, y: 0.945, z: 2.1 }, proj).x}
+          y2={projectIsoPoint({ x: rx, y: 0.945, z: 2.1 }, proj).y}
+          stroke="rgba(148, 163, 184, 0.55)"
+          strokeWidth={0.8}
+        />
+      ))}
+      <IsoPrism
+        proj={proj}
+        box={{
+          x0: 0.36,
+          x1: 0.54,
+          y0: 0.74,
+          y1: 0.92,
+          z0: 2.02,
+          z1: 2.14,
+          topFill: "#F59E0B",
+          sideFill: "#D97706",
+          frontFill: "#B45309",
         }}
       />
 
@@ -961,3 +1047,4 @@ export function Vehicle3dPreview({
     </svg>
   );
 }
+

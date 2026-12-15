@@ -184,6 +184,33 @@ export interface Strings {
   adminOnlyTitle: string;
   adminOnlyDesc: string;
   backToRider: string;
+
+  // Rider / Driver signup & driver vehicle registration
+  signInTab: string;
+  createAccountTab: string;
+  joinAsTitle: string;
+  joinAsRiderDesc: string;
+  joinAsDriverDesc: string;
+  phoneLabel: string;
+  vehicleInfoTitle: string;
+  vehicleInfoDesc: string;
+  vehicleTypeLabel: string;
+  vehicleModelLabel: string;
+  vehicleYearLabel: string;
+  vehicleColorLabel: string;
+  plateLabel: string;
+  licenseLabel: string;
+  finishDriverSignup: string;
+  backLabel: string;
+  continueLabel: string;
+  invalidVehicleModel: string;
+  invalidVehicleYear: string;
+  invalidPlate: string;
+  invalidLicense: string;
+  invalidPhone: string;
+  viewAsLabel: string;
+  myVehicle: string;
+  returningAccountHint: string;
 }
 
 const EN_STRINGS: Strings = {
@@ -354,6 +381,31 @@ const EN_STRINGS: Strings = {
   adminOnlyTitle: "Super Admin Access Only",
   adminOnlyDesc: "Dispatch & system operations are restricted to the Super Admin account.",
   backToRider: "Back to CarGo",
+  signInTab: "Sign in",
+  createAccountTab: "Create account",
+  joinAsTitle: "How will you use CarGo?",
+  joinAsRiderDesc: "Book Bajaj, taxis & minibuses",
+  joinAsDriverDesc: "Earn with your own vehicle",
+  phoneLabel: "Phone (09… or +251…)",
+  vehicleInfoTitle: "Your vehicle",
+  vehicleInfoDesc: "Riders see these details when you arrive",
+  vehicleTypeLabel: "Vehicle type",
+  vehicleModelLabel: "Make & model",
+  vehicleYearLabel: "Year",
+  vehicleColorLabel: "Color",
+  plateLabel: "Plate number (e.g. 3-A12345)",
+  licenseLabel: "Driver's license no.",
+  finishDriverSignup: "Start driving",
+  backLabel: "Back",
+  continueLabel: "Continue",
+  invalidVehicleModel: "Enter your vehicle make & model",
+  invalidVehicleYear: "Enter a valid model year",
+  invalidPlate: "Enter a valid plate number (e.g. 3-A12345)",
+  invalidLicense: "Enter your driver's license number",
+  invalidPhone: "Enter a valid Ethiopian phone number",
+  viewAsLabel: "View app as",
+  myVehicle: "My vehicle",
+  returningAccountHint: "Returning riders & drivers sign straight in",
 };
 
 const AM_STRINGS: Strings = {
@@ -524,6 +576,31 @@ const AM_STRINGS: Strings = {
   adminOnlyTitle: "ለዋና አስተዳዳሪ ብቻ",
   adminOnlyDesc: "የዲስፓች እና የሲስተም ቁጥጥር ለዋና አስተዳዳሪ መለያ ብቻ የተፈቀደ ነው።",
   backToRider: "ወደ CarGo ተመለስ",
+  signInTab: "ግባ",
+  createAccountTab: "መለያ ፍጠር",
+  joinAsTitle: "CarGoን እንዴት ይጠቀማሉ?",
+  joinAsRiderDesc: "ባጃጅ፣ ታክሲ እና ሚኒባስ ይዘዙ",
+  joinAsDriverDesc: "በራስዎ ተሽከርካሪ ገቢ ያግኙ",
+  phoneLabel: "ስልክ (09… ወይም +251…)",
+  vehicleInfoTitle: "የእርስዎ ተሽከርካሪ",
+  vehicleInfoDesc: "ተሳፋሪዎች ሲደርሱ እነዚህን ዝርዝሮች ያያሉ",
+  vehicleTypeLabel: "የተሽከርካሪ ዓይነት",
+  vehicleModelLabel: "ምርት እና ሞዴል",
+  vehicleYearLabel: "ዓመተ ምርት",
+  vehicleColorLabel: "ቀለም",
+  plateLabel: "የሰሌዳ ቁጥር (ምሳሌ 3-A12345)",
+  licenseLabel: "የመንጃ ፈቃድ ቁጥር",
+  finishDriverSignup: "ማሽከርከር ጀምር",
+  backLabel: "ተመለስ",
+  continueLabel: "ቀጥል",
+  invalidVehicleModel: "የተሽከርካሪዎን ሞዴል ያስገቡ",
+  invalidVehicleYear: "ትክክለኛ የምርት ዓመት ያስገቡ",
+  invalidPlate: "ትክክለኛ የሰሌዳ ቁጥር ያስገቡ",
+  invalidLicense: "የመንጃ ፈቃድ ቁጥርዎን ያስገቡ",
+  invalidPhone: "ትክክለኛ የኢትዮጵያ ስልክ ቁጥር ያስገቡ",
+  viewAsLabel: "መተግበሪያውን እንደ ይመልከቱ",
+  myVehicle: "የእኔ ተሽከርካሪ",
+  returningAccountHint: "ነባር ተሳፋሪዎችና አሽከርካሪዎች በቀጥታ ይገባሉ",
 };
 
 export function getStrings(locale: Locale): Strings {

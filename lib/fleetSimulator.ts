@@ -16,6 +16,7 @@ import type {
   LngLat,
   PaymentMethod,
   Place,
+  PlayerDriverProfile,
   ServerMessage,
   Tier,
   Trip,
@@ -79,6 +80,8 @@ export class FleetSimulator {
   private driverOnlineTicks = 0;
   private driverOffer: DriverJobOffer | null = null;
   private playerVehicleId = "";
+  private playerProfile: PlayerDriverProfile | null = null;
+  private playerDefaults: Pick<Vehicle, "tier" | "plate" | "driver"> | null = null;
 
   private completedToday = 14;
   private liveVolumeEtb = 2450;
@@ -257,6 +260,46 @@ export class FleetSimulator {
         this.emit(this.buildSnapshot(now));
         break;
       }
+      case "driver.profile": {
+        this.playerProfile = message.profile;
+        this.applyPlayerProfile();
+        this.emit(this.buildSnapshot(now));
+        break;
+      }
+    }
+  }
+
+  /**
+   * Applies the signed-in driver's registered vehicle (tier, plate, name & model)
+   * to their own fleet unit, restoring the seeded defaults on sign-out.
+   */
+  private applyPlayerProfile(): void {
+    const state = this.vehicles.get(this.playerVehicleId);
+    if (!state) return;
+    const vehicle = state.vehicle;
+    if (!this.playerDefaults) {
+      this.playerDefaults = {
+        tier: vehicle.tier,
+        plate: vehicle.plate,
+        driver: { ...vehicle.driver },
+      };
+    }
+    const profile = this.playerProfile;
+    if (profile) {
+      vehicle.tier = profile.tier;
+      vehicle.plate = profile.plate;
+      vehicle.driver = {
+        ...vehicle.driver,
+        name: profile.name,
+        phone: profile.phone || vehicle.driver.phone,
+      };
+      vehicle.vehicleLabel = profile.vehicleLabel;
+      vehicle.speedKmh = Math.round(TIERS[profile.tier].avgSpeedKmh * 0.85);
+    } else {
+      vehicle.tier = this.playerDefaults.tier;
+      vehicle.plate = this.playerDefaults.plate;
+      vehicle.driver = { ...this.playerDefaults.driver };
+      delete vehicle.vehicleLabel;
     }
   }
 
@@ -388,6 +431,10 @@ export class FleetSimulator {
         prevBearing: bearing,
       });
     });
+
+    // Re-apply the signed-in driver's registered vehicle after every city re-seed
+    this.playerDefaults = null;
+    this.applyPlayerProfile();
 
     // Seed 4 live background trips immediately so /dispatch opens with active traffic
     for (let i = 0; i < 4; i++) {

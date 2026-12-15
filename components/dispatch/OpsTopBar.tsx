@@ -55,14 +55,18 @@ export function OpsTopBar() {
       <div className="liquid-glass pointer-events-auto mx-auto flex h-12 max-w-5xl items-center justify-between gap-1.5 rounded-2xl px-2 sm:gap-2 sm:px-2.5">
         {/* Left: sidebar toggle, CarGo mark, custom Liquid Glass City picker */}
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            aria-label={sidebarCollapsed ? "Expand fleet sidebar" : "Collapse fleet sidebar"}
-            className="liquid-glass-pill inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-ink hover:bg-white/90"
-          >
-            <Icon icon={sidebarCollapsed ? PanelLeftOpen : PanelLeftClose} size={15} />
-          </button>
+          <HydrationGate fallback={null}>
+            {authUser?.role === "super_admin" && (
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+                aria-label={sidebarCollapsed ? "Expand fleet sidebar" : "Collapse fleet sidebar"}
+                className="liquid-glass-pill inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-ink hover:bg-white/90"
+              >
+                <Icon icon={sidebarCollapsed ? PanelLeftOpen : PanelLeftClose} size={15} />
+              </button>
+            )}
+          </HydrationGate>
 
           <div className="flex shrink-0 items-center gap-1.5">
             <BrandMark size={22} />
@@ -90,35 +94,37 @@ export function OpsTopBar() {
           </HydrationGate>
         </div>
 
-        {/* Right: Traffic pill, Super Admin button, LocaleToggle, Account, Mobile link */}
+        {/* Right: Traffic pill (Super Admin only), Super Admin button, LocaleToggle, Account, Mobile link */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           <HydrationGate fallback={null}>
-            <button
-              type="button"
-              onClick={() => setTrafficEnabled(!trafficEnabled)}
-              aria-pressed={trafficEnabled}
-              aria-label="Simulate Traffic"
-              className={
-                trafficEnabled
-                  ? "inline-flex h-8 items-center gap-1 rounded-xl bg-live px-2.5 text-[11px] font-semibold text-white"
-                  : "liquid-glass-pill inline-flex h-8 items-center gap-1 rounded-xl px-2.5 text-[11px] font-medium text-ink"
-              }
-            >
-              <Icon icon={trafficEnabled ? Pause : Play} size={12} />
-              <span className="hidden sm:inline">{s.trafficShort}</span>
-            </button>
-
             {authUser?.role === "super_admin" && (
-              <button
-                type="button"
-                onClick={() => setAdminModalOpen(true)}
-                aria-label={s.adminConsole}
-                title={s.adminConsole}
-                className="liquid-glass-pill inline-flex h-8 items-center gap-1 rounded-xl px-2 text-[11px] font-semibold text-live hover:bg-white/90 sm:px-2.5"
-              >
-                <Icon icon={ShieldCheck} size={14} />
-                <span className="hidden md:inline">{s.adminConsole}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setTrafficEnabled(!trafficEnabled)}
+                  aria-pressed={trafficEnabled}
+                  aria-label="Simulate Traffic"
+                  className={
+                    trafficEnabled
+                      ? "inline-flex h-8 items-center gap-1 rounded-xl bg-live px-2.5 text-[11px] font-semibold text-white"
+                      : "liquid-glass-pill inline-flex h-8 items-center gap-1 rounded-xl px-2.5 text-[11px] font-medium text-ink"
+                  }
+                >
+                  <Icon icon={trafficEnabled ? Pause : Play} size={12} />
+                  <span className="hidden sm:inline">{s.trafficShort}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setAdminModalOpen(true)}
+                  aria-label={s.adminConsole}
+                  title={s.adminConsole}
+                  className="liquid-glass-pill inline-flex h-8 items-center gap-1 rounded-xl px-2 text-[11px] font-semibold text-live hover:bg-white/90 sm:px-2.5"
+                >
+                  <Icon icon={ShieldCheck} size={14} />
+                  <span className="hidden md:inline">{s.adminConsole}</span>
+                </button>
+              </>
             )}
           </HydrationGate>
 

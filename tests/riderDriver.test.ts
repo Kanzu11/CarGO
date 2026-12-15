@@ -113,7 +113,22 @@ describe("Phase 4 Rider & Driver helpers + store flows", () => {
     useFleetStore.getState().bindTransportSend((msg) => sim.handleClientMessage(msg, now));
     const unsub = sim.subscribe((msg) => useFleetStore.getState().applyServerMessage(msg));
 
-    useFleetStore.getState().setMode("driver");
+    useFleetStore.getState().signInWithEmail("dawit.corolla@cargo.et", "Dawit Mekonnen", {
+      role: "driver",
+      phone: "0911223344",
+      vehicle: {
+        tier: "economy",
+        model: "Toyota Corolla",
+        year: 2018,
+        color: "Blue & White",
+        plate: "3-A 48210",
+        licenseNumber: "AA-DL-90421",
+      },
+    });
+    expect(useFleetStore.getState().mode).toBe("driver");
+    const playerUnit = useFleetStore.getState().vehicles.find((v) => v.isPlayerDriver);
+    expect(playerUnit?.plate).toBe("3-A 48210");
+    expect(playerUnit?.vehicleLabel).toBe("Toyota Corolla · 2018 · Blue & White");
     useFleetStore.getState().setDriverOnline(true);
 
     for (let i = 0; i < 3; i++) {

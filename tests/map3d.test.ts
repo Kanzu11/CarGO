@@ -3,6 +3,7 @@ import {
   BUILDINGS_AO_LAYER_ID,
   BUILDINGS_PLINTH_LAYER_ID,
   BUILDINGS_ROOF_CAP_LAYER_ID,
+  buildInstantBootstrapStyle,
   CAMERA_PRESETS,
   ESRI_WORLD_IMAGERY_TILES,
   MAP_MAX_ZOOM,
@@ -10,7 +11,9 @@ import {
   OSM_BUILDINGS_ROOF_CAP_LAYER_ID,
   OVERTURE_BUILDINGS_PMTILES,
   OVERTURE_BUILDINGS_SHADOW_LAYER_ID,
+  SATELLITE_LAYER_ID,
   SATELLITE_MAX_ZOOM,
+  SATELLITE_SOURCE_ID,
   SCULPTED_ROOFS_LAYER_ID,
   SCULPTED_ROOFS_SOURCE_ID,
   TOWER_FACADES_LAYER_ID,
@@ -162,5 +165,10 @@ describe("3D map vehicle sprites, pins & geometry", () => {
     expect(PIN_PERSON_SPRITE_ID).toBe("cargo-pin-person");
     expect(PIN_PICKUP_SPRITE_ID).toBe("cargo-pin-pickup");
     expect(PIN_DROPOFF_SPRITE_ID).toBe("cargo-pin-dropoff");
+
+    const bootStyle = buildInstantBootstrapStyle("satellite");
+    expect(bootStyle.version).toBe(8);
+    expect(bootStyle.sources[SATELLITE_SOURCE_ID]).toBeDefined();
+    expect(bootStyle.layers.some((l) => l.id === SATELLITE_LAYER_ID)).toBe(true);
   });
 });

@@ -5,7 +5,11 @@ import { SuperAdminModal } from "@/components/admin/SuperAdminModal";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { useFleetConnection } from "@/hooks/useFleetConnection";
 import { CITIES } from "@/lib/cities";
-import { registerCargoServiceWorker, warmNearbyMapArea } from "@/lib/pwaCache";
+import {
+  preloadViewportSatelliteTiles,
+  registerCargoServiceWorker,
+  warmNearbyMapArea,
+} from "@/lib/pwaCache";
 import { useFleetStore } from "@/store/useFleetStore";
 
 /**
@@ -48,6 +52,7 @@ export function FleetProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const cityCenter = CITIES[cityId].center;
+    preloadViewportSatelliteTiles(cityCenter);
     warmNearbyMapArea(cityCenter);
     warmNearbyMapArea(pickupCoords);
   }, [cityId, pickupCoords]);

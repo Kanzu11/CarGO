@@ -21,11 +21,14 @@ import {
   applyFlatSkyAndLight,
   applyMapLanguage,
   applyTerrainAndHillshade,
+  buildInstantBootstrapStyle,
   CAMERA_PRESETS,
   CARTO_POSITRON_STYLE,
+  injectSatelliteIntoStyle,
   isBuildingTileSource,
   MAP_MAX_ZOOM,
   MAP_MIN_ZOOM,
+  mergeVectorBasemapIntoMap,
   OPENFREEMAP_POSITRON_STYLE,
   OVERTURE_BUILDINGS_SOURCE_ID,
   refreshSculptedRealBuildings,
@@ -50,6 +53,7 @@ import {
 import { useAnimatedFleetLayer } from "@/components/map/useAnimatedFleetLayer";
 import { useFollowCamera } from "@/components/map/useFollowCamera";
 import { usePerfTier } from "@/components/map/usePerfTier";
+import { canSimulateTraffic } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { CITIES } from "@/lib/cities";
 import { haversineMeters } from "@/lib/geo";
@@ -155,6 +159,7 @@ export default function MapCanvas({
   const pickup = useFleetStore((s) => s.pickup);
   const destination = useFleetStore((s) => s.destination);
   const mode = useFleetStore((s) => s.mode);
+  const authUser = useFleetStore((s) => s.authUser);
   const riderStep = useFleetStore((s) => s.riderStep);
 
   const { perfTier, downgradeToLite } = usePerfTier();
@@ -202,15 +207,18 @@ export default function MapCanvas({
     lastCityRef.current = initialCity.id;
 
     setWorkerUrl(`${window.location.origin}/maplibre-gl-worker.mjs`);
-    setMaxParallelImageRequests(latestRef.current.perfTier === "lite" ? 6 : 12);
+    setMaxParallelImageRequests(latestRef.current.perfTier === "lite" ? 10 : 18);
 
     const cachedBaseStyle = getCachedBaseStyle();
     const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
     const cappedPixelRatio = Math.min(dpr, latestRef.current.perfTier === "lite" ? 1.25 : 1.6);
+    const initialStyle = cachedBaseStyle
+      ? injectSatelliteIntoStyle(cachedBaseStyle, latestRef.current.mapStyleMode)
+      : buildInstantBootstrapStyle(latestRef.current.mapStyleMode);
 
     const map = new MapLibreMap({
       container,
-      style: cachedBaseStyle ?? OPENFREEMAP_POSITRON_STYLE,
+      style: initialStyle,
       center: initialCity.center,
       zoom: cityTargetZoom(initialCity.zoom, variant),
       minZoom: MAP_MIN_ZOOM,
@@ -222,7 +230,8 @@ export default function MapCanvas({
       validateStyle: false,
       refreshExpiredTiles: false,
       crossSourceCollisions: false,
-      fadeDuration: 100,
+      cancelPendingTileRequestsWhileZooming: true,
+      fadeDuration: 60,
       maxTileCacheSize: 96,
       attributionControl: false,
       transformRequest: (url, resourceType) => ({
@@ -235,15 +244,19 @@ export default function MapCanvas({
 
     let loadedOnce = false;
     let fallbackUsed = false;
+    let overtureMounted = false;
+    let unmounted = false;
+    const vectorAbort = new AbortController();
 
     const fallbackTimer = window.setTimeout(() => {
-      if (!loadedOnce && !fallbackUsed) {
+      if (!loadedOnce && !fallbackUsed && cachedBaseStyle) {
         fallbackUsed = true;
         map.setStyle(CARTO_POSITRON_STYLE);
       }
-    }, 3500);
+    }, 2800);
 
     let sculptTimer = 0;
+    let overtureTimer = 0;
     let deferredTimer = 0;
     const scheduleSculptRefresh = () => {
       if (map.isMoving()) return;
@@ -255,7 +268,7 @@ export default function MapCanvas({
 
     const setupStyle = () => {
       if (map.getLayer(ROUTE_MAIN_LAYER_ID)) return;
-      if (!cachedBaseStyle && !fallbackUsed) {
+      if (!cachedBaseStyle && !fallbackUsed && map.getSource("openmaptiles")) {
         saveCachedBaseStyle(map.getStyle());
       }
       const {
@@ -266,7 +279,7 @@ export default function MapCanvas({
         locale: currentLocale,
       } = latestRef.current;
       applyBasemapTheme(map, currentStyleMode);
-      apply3dBuildingsLayer(map, is3d);
+      apply3dBuildingsLayer(map, is3d, { includeOverture: false });
       applyFlatSkyAndLight(map, is3d, currentStyleMode);
       ensureCargoLayers(map, is3d, currentStyleMode);
       applyMapLanguage(map, currentLocale);
@@ -275,12 +288,70 @@ export default function MapCanvas({
       setMapInstance(map);
       setMapReady(true);
 
+      window.clearTimeout(overtureTimer);
+      overtureTimer = window.setTimeout(() => {
+        if (unmounted) return;
+        overtureMounted = true;
+        apply3dBuildingsLayer(map, latestRef.current.map3dEnabled, { includeOverture: true });
+      }, 320);
+
       window.clearTimeout(deferredTimer);
       deferredTimer = window.setTimeout(() => {
-        applyTerrainAndHillshade(map, is3d && tier === "full" && !blocked);
+        if (unmounted) return;
+        applyTerrainAndHillshade(
+          map,
+          latestRef.current.map3dEnabled && tier === "full" && !blocked,
+        );
         scheduleSculptRefresh();
-      }, 750);
+      }, 900);
     };
+
+    // Cold boot: stream satellite imagery & 3D cars immediately via inline bootstrap style
+    // while fetching the vector street/building style in the background.
+    if (!cachedBaseStyle) {
+      const fetchWithTimeout = async (url: string, ms: number): Promise<StyleSpecification | null> => {
+        const timer = window.setTimeout(() => vectorAbort.abort(), ms);
+        try {
+          const res = await fetch(url, { mode: "cors", signal: vectorAbort.signal });
+          if (!res.ok) return null;
+          const json = (await res.json()) as StyleSpecification;
+          return json?.version === 8 ? json : null;
+        } catch {
+          return null;
+        } finally {
+          window.clearTimeout(timer);
+        }
+      };
+
+      void (async () => {
+        const remoteStyle =
+          (await fetchWithTimeout(OPENFREEMAP_POSITRON_STYLE, 2200)) ??
+          (await fetchWithTimeout(CARTO_POSITRON_STYLE, 2600));
+        if (unmounted || !remoteStyle) return;
+        saveCachedBaseStyle(remoteStyle);
+
+        const applyMergedBasemap = () => {
+          if (unmounted) return;
+          const ok = mergeVectorBasemapIntoMap(map, remoteStyle);
+          if (!ok) return;
+          const {
+            map3dEnabled: is3dNow,
+            mapStyleMode: styleNow,
+            locale: localeNow,
+          } = latestRef.current;
+          applyBasemapTheme(map, styleNow);
+          apply3dBuildingsLayer(map, is3dNow, { includeOverture: overtureMounted });
+          applyMapLanguage(map, localeNow);
+          scheduleSculptRefresh();
+        };
+
+        if (map.isStyleLoaded()) {
+          applyMergedBasemap();
+        } else {
+          map.once("style.load", applyMergedBasemap);
+        }
+      })();
+    }
 
     map.on("style.load", setupStyle);
     map.on("load", () => {
@@ -404,8 +475,11 @@ export default function MapCanvas({
     resizeObserver.observe(container);
 
     return () => {
+      unmounted = true;
+      vectorAbort.abort();
       window.clearTimeout(fallbackTimer);
       window.clearTimeout(sculptTimer);
+      window.clearTimeout(overtureTimer);
       window.clearTimeout(deferredTimer);
       resizeObserver.disconnect();
       map.remove();
@@ -776,6 +850,7 @@ export default function MapCanvas({
           bearing={bearing}
           perfTier={perfTier}
           trafficEnabled={trafficEnabled}
+          showTrafficToggle={canSimulateTraffic(authUser)}
           mapLabel={s.mapModeVector}
           satLabel={s.mapModeSat}
           trafficLabel={s.trafficShort}

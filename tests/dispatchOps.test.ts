@@ -107,8 +107,13 @@ describe("Phase 5 Dispatch Ops filters & store actions", () => {
     useFleetStore.getState().opsToggleFlagVehicle(targetId);
     expect(useFleetStore.getState().vehicles.find((v) => v.id === targetId)?.flagged).toBe(false);
 
-    // 4. Pause traffic simulation -> idle vehicles stop moving
+    // 4. Pause traffic simulation (Super Admin exclusive) -> non-admin ignored, admin pauses idle vehicles
     useFleetStore.getState().setTrafficEnabled(false);
+    expect(useFleetStore.getState().trafficEnabled).toBe(true);
+
+    useFleetStore.getState().signInWithEmail("kanzedinakmel0@gmail.com");
+    useFleetStore.getState().setTrafficEnabled(false);
+    expect(useFleetStore.getState().trafficEnabled).toBe(false);
     const idleVehicle = useFleetStore.getState().vehicles.find((v) => !v.tripId)!;
     const posBefore = idleVehicle.position;
     sim.step((now += 1000));

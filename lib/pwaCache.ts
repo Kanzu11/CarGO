@@ -68,6 +68,32 @@ export function registerCargoServiceWorker(): void {
   });
 }
 
+const preloadedViewportKeys = new Set<string>();
+
+/**
+ * Immediately warms the center 2x2 Esri satellite imagery tiles around `coords`
+ * without blocking or waiting for a background timer, accelerating cold first paint.
+ */
+export function preloadViewportSatelliteTiles(coords: LngLat, zoom = 15): void {
+  if (typeof window === "undefined") return;
+  const center = lngLatToTileXY(coords, zoom);
+  const key = `${zoom}:${center.x}:${center.y}`;
+  if (preloadedViewportKeys.has(key)) return;
+  preloadedViewportKeys.add(key);
+
+  const n = Math.pow(2, zoom);
+  for (let dx = 0; dx <= 1; dx++) {
+    for (let dy = 0; dy <= 1; dy++) {
+      const x = ((center.x + dx) % n + n) % n;
+      const y = Math.max(0, Math.min(n - 1, center.y + dy));
+      const url = ESRI_WORLD_IMAGERY_TILES.replace("{z}", String(zoom))
+        .replace("{y}", String(y))
+        .replace("{x}", String(x));
+      void fetch(url, { mode: "cors" }).catch(() => undefined);
+    }
+  }
+}
+
 /**
  * Pre-warms nearby satellite imagery and map styles into the PWA CacheStorage
  * and notifies the active Service Worker in background idle time.

@@ -12,6 +12,8 @@ export interface MapControlsProps {
   bearing: number;
   perfTier: PerfTier;
   trafficEnabled: boolean;
+  /** Traffic simulation toggle is exclusive to the Super Admin. */
+  showTrafficToggle?: boolean;
   mapLabel?: string;
   satLabel?: string;
   trafficLabel?: string;
@@ -36,6 +38,7 @@ export function MapControls({
   bearing,
   perfTier,
   trafficEnabled,
+  showTrafficToggle = false,
   mapLabel = "Map",
   satLabel = "Sat",
   trafficLabel = "Traffic",
@@ -71,22 +74,24 @@ export function MapControls({
           <span>{isSat ? satLabel : mapLabel}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={onToggleTraffic}
-          aria-pressed={trafficEnabled}
-          aria-label="Simulate Traffic"
-          title={trafficEnabled ? "Simulate Traffic: ON" : "Simulate Traffic: PAUSED"}
-          className={cn(
-            "inline-flex h-8 items-center gap-1 rounded-xl px-2 text-[11px] font-medium transition-colors sm:h-9 sm:gap-1.5 sm:px-2.5 sm:text-[12px]",
-            trafficEnabled
-              ? "border border-live/40 bg-live text-white"
-              : "liquid-glass-pill text-ink",
-          )}
-        >
-          <Icon icon={trafficEnabled ? Pause : Play} size={13} />
-          <span>{trafficLabel}</span>
-        </button>
+        {showTrafficToggle && (
+          <button
+            type="button"
+            onClick={onToggleTraffic}
+            aria-pressed={trafficEnabled}
+            aria-label="Simulate Traffic"
+            title={trafficEnabled ? "Simulate Traffic: ON" : "Simulate Traffic: PAUSED"}
+            className={cn(
+              "inline-flex h-8 items-center gap-1 rounded-xl px-2 text-[11px] font-medium transition-colors sm:h-9 sm:gap-1.5 sm:px-2.5 sm:text-[12px]",
+              trafficEnabled
+                ? "border border-live/40 bg-live text-white"
+                : "liquid-glass-pill text-ink",
+            )}
+          >
+            <Icon icon={trafficEnabled ? Pause : Play} size={13} />
+            <span>{trafficLabel}</span>
+          </button>
+        )}
       </div>
 
       <div className="liquid-glass flex flex-col overflow-hidden rounded-2xl divide-y divide-black/10">

@@ -282,7 +282,7 @@ function buildCurvedCarSlice3d(
   };
 }
 
-function tierBodyColor(tier: Tier, status: VehicleStatus, isPlayerDriver = false): {
+function tierBodyColor(tier: Tier): {
   lower: string;
   mid: string;
   shoulder: string;
@@ -291,17 +291,6 @@ function tierBodyColor(tier: Tier, status: VehicleStatus, isPlayerDriver = false
   glassMid: string;
   glassTop: string;
 } {
-  if (isPlayerDriver && status === "idle") {
-    return {
-      lower: "#18181B",
-      mid: "#27272A",
-      shoulder: "#3F3F46",
-      upper: "#27272A",
-      glassBase: "#09090B",
-      glassMid: "#18181B",
-      glassTop: "#334155",
-    };
-  }
   switch (tier) {
     case "bajaj":
       return {
@@ -539,11 +528,57 @@ function appendFrontAndRearFascia(
         0.85,
         scale,
       ),
+      // Corner amber turn-signal repeaters
+      buildSculptedHull3dPolygon(
+        origin,
+        frontY - 0.04,
+        -(lampOffsetX + 0.2),
+        0.12,
+        0.16,
+        bearingDeg,
+        0.54,
+        0.72,
+        "#F59E0B",
+        id,
+        0.85,
+        0.85,
+        scale,
+      ),
+      buildSculptedHull3dPolygon(
+        origin,
+        frontY - 0.04,
+        lampOffsetX + 0.2,
+        0.12,
+        0.16,
+        bearingDeg,
+        0.54,
+        0.72,
+        "#F59E0B",
+        id,
+        0.85,
+        0.85,
+        scale,
+      ),
     );
   }
 
-  // Rear license plate trim + wraparound ruby-red taillights
+  // Rear license plate trim, lower rear diffuser & wraparound ruby-red taillights
   features.push(
+    buildSculptedHull3dPolygon(
+      origin,
+      rearY - 0.04,
+      0,
+      0.14,
+      widthM * 0.72,
+      bearingDeg,
+      0.16,
+      0.32,
+      "#1E293B",
+      id,
+      0.85,
+      0.85,
+      scale,
+    ),
     buildSculptedHull3dPolygon(
       origin,
       rearY - 0.02,
@@ -628,7 +663,7 @@ export function buildFleet3dFeatureCollection(
     }
 
     const statusAccent = vehicleStatusColor(v.status, v.isPlayerDriver);
-    const palette = tierBodyColor(v.tier, v.status, v.isPlayerDriver);
+    const palette = tierBodyColor(v.tier);
     const shadowOrigin = localMetersToLngLat(v.position, 0.45, 0.55, v.bearing);
 
     // 1. Directional ground cast shadow (index 0: 8-sided 9-coord closed hull)
@@ -683,6 +718,27 @@ export function buildFleet3dFeatureCollection(
       continue;
     }
 
+    // Signed-in driver ground ring while preserving authentic Ethiopian car livery above
+    if (v.isPlayerDriver && !v.selected) {
+      features.push(
+        buildSculptedHull3dPolygon(
+          v.position,
+          0,
+          0,
+          v.tier === "cargo" ? 7.0 : 5.4,
+          3.1,
+          v.bearing,
+          0,
+          0.09,
+          v.status === "idle" ? "#10B981" : statusAccent,
+          v.id,
+          0.8,
+          0.8,
+          scale,
+        ),
+      );
+    }
+
     switch (v.tier) {
       case "bajaj": {
         // 3 detailed tires + alloy hubs
@@ -702,12 +758,16 @@ export function buildFleet3dFeatureCollection(
           buildCurvedCarSlice3d(v.position, 0.86, 0, 0.98, 1.18, v.bearing, 0.34, 1.02, palette.mid, v.id, 0.38, 0.88, 0.94, scale),
           buildCurvedCarSlice3d(v.position, 1.02, 0, 0.24, 1.08, v.bearing, 0.66, 0.82, "#FACC15", v.id, 0.5, 0.85, 0.98, scale),
           buildSculptedHull3dPolygon(v.position, 1.32, 0, 0.08, 0.26, v.bearing, 0.88, 0.98, "#E2E8F0", v.id, 0.9, 0.9, scale),
-          // Open passenger compartment + dark leather bench seat + rear engine cowl
+          // Handlebar cowl + open passenger compartment + bench seat + rear engine tub & spare wheel
+          buildSculptedHull3dPolygon(v.position, 0.66, 0, 0.28, 0.86, v.bearing, 1.02, 1.18, "#0F172A", v.id, 0.85, 0.85, scale),
           buildCurvedCarSlice3d(v.position, -0.45, 0, 2.08, 1.72, v.bearing, 0.34, 1.06, palette.lower, v.id, 0.78, 0.86, 0.98, scale),
           buildSculptedHull3dPolygon(v.position, -0.35, 0, 0.88, 1.36, v.bearing, 1.06, 1.34, "#1E293B", v.id, 0.85, 0.85, scale),
-          // 2-step raked windshield with black gasket frame
+          buildSculptedHull3dPolygon(v.position, -1.48, 0, 0.22, 0.62, v.bearing, 0.44, 1.02, "#09090B", v.id, 0.85, 0.85, scale),
+          buildSculptedHull3dPolygon(v.position, -1.52, 0, 0.14, 0.34, v.bearing, 0.58, 0.88, "#CBD5E1", v.id, 0.85, 0.85, scale),
+          // 2-step raked windshield + sky reflection visor
           buildCurvedCarSlice3d(v.position, 0.44, 0, 0.62, 1.44, v.bearing, 1.02, 1.42, palette.glassBase, v.id, 0.74, 0.92, 0.98, scale),
           buildCurvedCarSlice3d(v.position, 0.32, 0, 0.48, 1.34, v.bearing, 1.42, 1.72, palette.glassMid, v.id, 0.76, 0.92, 0.98, scale),
+          buildSculptedHull3dPolygon(v.position, 0.42, 0, 0.14, 1.18, v.bearing, 1.56, 1.7, "#7DD3FC", v.id, 0.9, 0.9, scale),
           // Arched canopy ribs + bright off-white soft-top canvas + roof beacon
           buildCurvedCarSlice3d(v.position, -0.32, 0, 2.28, 1.66, v.bearing, 1.7, 1.9, palette.shoulder, v.id, 0.78, 0.88, 0.98, scale),
           buildCurvedCarSlice3d(v.position, -0.34, 0, 1.96, 1.4, v.bearing, 1.9, 2.08, palette.upper, v.id, 0.82, 0.88, 0.98, scale),
@@ -733,18 +793,22 @@ export function buildFleet3dFeatureCollection(
         appendFrontAndRearFascia(features, v.position, 2.26, -2.26, 1.84, v.bearing, v.id, scale, false);
         appendSideMirrors(features, v.position, 0.64, 1.08, v.bearing, palette.shoulder, v.id, scale);
 
-        // Authentic Ethiopian Blue-and-White Corolla / Vitz Taxi body + white beltline & TAXI roof dome
+        // Authentic Ethiopian Blue-and-White Corolla / Vitz Taxi body + hood dome, sky visor & TAXI crown
         features.push(
           buildCurvedCarSlice3d(v.position, 0, 0, 4.5, 1.9, v.bearing, 0.4, 0.86, palette.mid, v.id, 0.66, 0.78, 0.96, scale),
           buildCurvedCarSlice3d(v.position, 0, 0, 4.38, 1.84, v.bearing, 0.86, 1.02, palette.shoulder, v.id, 0.66, 0.8, 0.97, scale),
           buildCurvedCarSlice3d(v.position, 1.42, 0, 1.24, 1.66, v.bearing, 1.02, 1.1, palette.shoulder, v.id, 0.68, 0.92, 0.98, scale),
+          buildCurvedCarSlice3d(v.position, 1.46, 0, 0.98, 1.04, v.bearing, 1.1, 1.15, "#F8FAFC", v.id, 0.74, 0.92, 0.96, scale),
           buildSculptedHull3dPolygon(v.position, -2.14, 0, 0.22, 1.48, v.bearing, 1.02, 1.14, "#CBD5E1", v.id, 0.9, 0.85, scale),
-          // 3-step raked glass greenhouse (~38 deg sloped windshield & rear window)
+          // 3-step raked glass greenhouse + upper windshield reflection tint
           buildCurvedCarSlice3d(v.position, -0.2, 0, 2.58, 1.66, v.bearing, 1.02, 1.24, palette.glassBase, v.id, 0.72, 0.78, 0.97, scale),
           buildCurvedCarSlice3d(v.position, -0.24, 0, 2.26, 1.54, v.bearing, 1.24, 1.44, palette.glassMid, v.id, 0.74, 0.8, 0.97, scale),
           buildCurvedCarSlice3d(v.position, -0.28, 0, 1.98, 1.42, v.bearing, 1.44, 1.6, palette.glassTop, v.id, 0.78, 0.82, 0.98, scale),
-          // Crisp white sedan roof + dark glass strip + yellow Ethiopian TAXI sign + live status beacon
+          buildSculptedHull3dPolygon(v.position, 0.56, 0, 0.18, 1.26, v.bearing, 1.48, 1.6, "#93C5FD", v.id, 0.9, 0.9, scale),
+          // Crisp white sedan roof + dark panoramic strip + roof side-rails + yellow Ethiopian TAXI sign
           buildCurvedCarSlice3d(v.position, -0.3, 0, 1.72, 1.38, v.bearing, 1.6, 1.76, palette.upper, v.id, 0.84, 0.84, 0.98, scale),
+          buildSculptedHull3dPolygon(v.position, -0.3, -0.62, 1.58, 0.08, v.bearing, 1.76, 1.8, "#E2E8F0", v.id, 0.9, 0.9, scale),
+          buildSculptedHull3dPolygon(v.position, -0.3, 0.62, 1.58, 0.08, v.bearing, 1.76, 1.8, "#E2E8F0", v.id, 0.9, 0.9, scale),
           buildSculptedHull3dPolygon(v.position, -0.25, 0, 0.88, 0.94, v.bearing, 1.76, 1.79, "#0F172A", v.id, 0.9, 0.9, scale),
           buildSculptedHull3dPolygon(v.position, 0.16, 0, 0.3, 0.74, v.bearing, 1.78, 1.9, "#FACC15", v.id, 0.85, 0.85, scale),
           buildSculptedHull3dPolygon(v.position, 0.16, 0, 0.44, 0.62, v.bearing, 1.9, 2.08, statusAccent, v.id, 0.8, 0.8, scale),
@@ -768,19 +832,23 @@ export function buildFleet3dFeatureCollection(
         appendFrontAndRearFascia(features, v.position, 2.56, -2.56, 2.02, v.bearing, v.id, scale, false);
         appendSideMirrors(features, v.position, 1.55, 1.18, v.bearing, palette.shoulder, v.id, scale);
 
-        // Ethiopian Toyota HiAce two-tone blue lower + white upper + raked glass + steel luggage rack & crossbars
+        // Ethiopian Toyota HiAce two-tone blue lower + white upper + raked glass + sky visor + steel luggage rack
         features.push(
           buildCurvedCarSlice3d(v.position, 0, 0, 5.1, 2.08, v.bearing, 0.46, 1.04, palette.lower, v.id, 0.74, 0.88, 0.98, scale),
           buildCurvedCarSlice3d(v.position, -0.04, 0, 4.88, 2.02, v.bearing, 1.04, 1.24, palette.shoulder, v.id, 0.78, 0.9, 0.99, scale),
           buildCurvedCarSlice3d(v.position, -0.06, 0, 4.42, 1.9, v.bearing, 1.24, 1.46, palette.glassBase, v.id, 0.8, 0.9, 0.99, scale),
           buildCurvedCarSlice3d(v.position, -0.1, 0, 4.18, 1.82, v.bearing, 1.46, 1.68, palette.glassMid, v.id, 0.82, 0.9, 0.99, scale),
           buildCurvedCarSlice3d(v.position, -0.14, 0, 3.96, 1.74, v.bearing, 1.68, 1.86, palette.glassTop, v.id, 0.84, 0.9, 0.99, scale),
+          buildSculptedHull3dPolygon(v.position, 1.76, 0, 0.16, 1.52, v.bearing, 1.64, 1.84, "#93C5FD", v.id, 0.9, 0.9, scale),
+          buildSculptedHull3dPolygon(v.position, -0.15, 0, 0.12, 1.82, v.bearing, 1.24, 1.84, "#F8FAFC", v.id, 0.9, 0.9, scale),
           buildCurvedCarSlice3d(v.position, -0.16, 0, 3.74, 1.72, v.bearing, 1.86, 2.08, palette.upper, v.id, 0.86, 0.9, 0.99, scale),
-          // Left & right rooftop luggage rails + 2 crossbars + illuminated route visor
+          // Left & right rooftop luggage rails + 3 crossbars + rear high-mount brake lamp + route visor
           buildSculptedHull3dPolygon(v.position, -0.38, -0.64, 2.55, 0.14, v.bearing, 2.08, 2.2, "#94A3B8", v.id, 0.9, 0.9, scale),
           buildSculptedHull3dPolygon(v.position, -0.38, 0.64, 2.55, 0.14, v.bearing, 2.08, 2.2, "#94A3B8", v.id, 0.9, 0.9, scale),
           buildSculptedHull3dPolygon(v.position, 0.4, 0, 0.1, 1.28, v.bearing, 2.12, 2.2, "#CBD5E1", v.id, 0.9, 0.9, scale),
+          buildSculptedHull3dPolygon(v.position, -0.28, 0, 0.1, 1.28, v.bearing, 2.12, 2.2, "#CBD5E1", v.id, 0.9, 0.9, scale),
           buildSculptedHull3dPolygon(v.position, -0.95, 0, 0.1, 1.28, v.bearing, 2.12, 2.2, "#CBD5E1", v.id, 0.9, 0.9, scale),
+          buildSculptedHull3dPolygon(v.position, -2.04, 0, 0.08, 0.68, v.bearing, 1.84, 1.94, "#EF4444", v.id, 0.9, 0.9, scale),
           buildSculptedHull3dPolygon(v.position, 0.98, 0, 0.28, 0.86, v.bearing, 2.08, 2.24, "#FACC15", v.id, 0.85, 0.85, scale),
           buildSculptedHull3dPolygon(v.position, 0.34, 0, 0.64, 0.96, v.bearing, 2.08, 2.38, statusAccent, v.id, 0.8, 0.8, scale),
         );
@@ -794,28 +862,35 @@ export function buildFleet3dFeatureCollection(
         appendDetailedWheel(features, v.position, -1.78, -1.18, v.bearing, v.id, scale, 0.94, 0.46);
         appendDetailedWheel(features, v.position, -1.78, 1.18, v.bearing, v.id, scale, 0.94, 0.46);
 
-        // Exposed heavy charcoal chassis frame + chrome Isuzu badge bar + truck fascia + mirrors
+        // Exposed heavy charcoal chassis frame + step boards + chrome Isuzu badge bar + truck fascia
         features.push(
           buildSculptedHull3dPolygon(v.position, 0, 0, 6.28, 2.26, v.bearing, 0.18, 0.78, "#1E293B", v.id, 0.84, 0.92, scale),
+          buildSculptedHull3dPolygon(v.position, 2.04, -1.16, 0.72, 0.18, v.bearing, 0.56, 0.74, "#334155", v.id, 0.9, 0.9, scale),
+          buildSculptedHull3dPolygon(v.position, 2.04, 1.16, 0.72, 0.18, v.bearing, 0.56, 0.74, "#334155", v.id, 0.9, 0.9, scale),
           buildSculptedHull3dPolygon(v.position, 3.09, 0, 0.08, 1.12, v.bearing, 1.05, 1.2, "#E2E8F0", v.id, 0.9, 0.9, scale),
         );
         appendFrontAndRearFascia(features, v.position, 3.08, -3.08, 2.16, v.bearing, v.id, scale, false);
         appendSideMirrors(features, v.position, 2.35, 1.24, v.bearing, "#1E293B", v.id, scale);
 
-        // Ethiopian Isuzu NPR flat-front white tilt cab + raked windshield + wind deflector
+        // Ethiopian Isuzu NPR flat-front white tilt cab + raked windshield, sky visor & amber clearance lamps
         features.push(
           buildCurvedCarSlice3d(v.position, 2.06, 0, 1.94, 2.12, v.bearing, 0.78, 1.56, palette.lower, v.id, 0.76, 0.94, 0.98, scale),
           buildCurvedCarSlice3d(v.position, 2.02, 0, 1.78, 1.98, v.bearing, 1.56, 1.9, palette.glassBase, v.id, 0.8, 0.95, 0.98, scale),
           buildCurvedCarSlice3d(v.position, 1.96, 0, 1.62, 1.88, v.bearing, 1.9, 2.18, palette.glassMid, v.id, 0.82, 0.95, 0.99, scale),
+          buildSculptedHull3dPolygon(v.position, 2.74, 0, 0.16, 1.68, v.bearing, 1.96, 2.16, "#93C5FD", v.id, 0.9, 0.9, scale),
           buildCurvedCarSlice3d(v.position, 1.9, 0, 1.48, 1.84, v.bearing, 2.18, 2.4, palette.lower, v.id, 0.84, 0.95, 0.99, scale),
+          buildSculptedHull3dPolygon(v.position, 2.58, -0.7, 0.14, 0.16, v.bearing, 2.4, 2.5, "#F59E0B", v.id, 0.9, 0.9, scale),
+          buildSculptedHull3dPolygon(v.position, 2.58, 0.7, 0.14, 0.16, v.bearing, 2.4, 2.5, "#F59E0B", v.id, 0.9, 0.9, scale),
           buildSculptedHull3dPolygon(v.position, 1.58, 0, 0.92, 1.7, v.bearing, 2.4, 2.74, palette.shoulder, v.id, 0.74, 0.96, scale),
           buildSculptedHull3dPolygon(v.position, 2.05, 0, 0.64, 0.96, v.bearing, 2.4, 2.74, statusAccent, v.id, 0.82, 0.82, scale),
-          // High-cube cargo box (physical gap behind cab) with orange stripe + white panels + ribbed aluminum roof
+          // High-cube cargo box (physical gap behind cab) with orange stripe, white walls, 3 aluminum ribs & safety bar
           buildSculptedHull3dPolygon(v.position, -1.12, 0, 3.92, 2.32, v.bearing, 0.78, 1.48, palette.mid, v.id, 0.96, 0.96, scale),
           buildSculptedHull3dPolygon(v.position, -1.12, 0, 3.92, 2.32, v.bearing, 1.48, 2.78, palette.shoulder, v.id, 0.96, 0.96, scale),
           buildSculptedHull3dPolygon(v.position, -1.12, 0, 3.76, 2.18, v.bearing, 2.78, 2.98, palette.upper, v.id, 0.96, 0.96, scale),
           buildSculptedHull3dPolygon(v.position, -0.25, 0, 0.14, 2.08, v.bearing, 2.98, 3.04, "#94A3B8", v.id, 0.95, 0.95, scale),
+          buildSculptedHull3dPolygon(v.position, -1.12, 0, 0.14, 2.08, v.bearing, 2.98, 3.04, "#94A3B8", v.id, 0.95, 0.95, scale),
           buildSculptedHull3dPolygon(v.position, -1.95, 0, 0.14, 2.08, v.bearing, 2.98, 3.04, "#94A3B8", v.id, 0.95, 0.95, scale),
+          buildSculptedHull3dPolygon(v.position, -3.1, 0, 0.14, 2.14, v.bearing, 2.74, 2.86, "#EF4444", v.id, 0.95, 0.95, scale),
         );
         break;
       }

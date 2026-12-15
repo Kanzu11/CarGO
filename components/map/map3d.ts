@@ -3,6 +3,7 @@ import {
   type GeoJSONSource,
   type LayerSpecification,
   type Map as MapLibreMap,
+  type StyleSpecification,
 } from "maplibre-gl";
 import { Protocol } from "pmtiles";
 import {
@@ -139,12 +140,174 @@ function detectBuildingSource(layers: ReadonlyArray<LayerSpecification>): Buildi
 }
 
 /**
+ * Lightweight inline MapLibre v8 style used for instant 0ms cold boot before the
+ * full OpenFreeMap/Carto vector style JSON arrives over the network.
+ */
+export function buildInstantBootstrapStyle(
+  styleMode: MapStyleMode = "satellite",
+): StyleSpecification {
+  const isSat = styleMode === "satellite";
+  return {
+    version: 8,
+    name: "CarGo Instant 3D",
+    glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+    sources: {
+      [SATELLITE_SOURCE_ID]: {
+        type: "raster",
+        tiles: [ESRI_WORLD_IMAGERY_TILES],
+        tileSize: 256,
+        maxzoom: SATELLITE_MAX_ZOOM,
+        attribution: "Esri, Maxar, Earthstar Geographics",
+      },
+    },
+    layers: [
+      {
+        id: "cargo-bootstrap-bg",
+        type: "background",
+        paint: {
+          "background-color": isSat ? "#0F172A" : "#F3F0EA",
+        },
+      },
+      {
+        id: SATELLITE_LAYER_ID,
+        type: "raster",
+        source: SATELLITE_SOURCE_ID,
+        layout: {
+          visibility: isSat ? "visible" : "none",
+        },
+        paint: {
+          "raster-opacity": 1,
+          "raster-fade-duration": 80,
+        },
+      },
+    ],
+  };
+}
+
+/**
+ * Injects Esri Satellite imagery directly into a cached base style before
+ * constructing `MapLibreMap` so satellite tile fetches start immediately.
+ */
+export function injectSatelliteIntoStyle(
+  style: StyleSpecification,
+  styleMode: MapStyleMode = "satellite",
+): StyleSpecification {
+  const isSat = styleMode === "satellite";
+  const nextSources = {
+    ...(style.sources ?? {}),
+    [SATELLITE_SOURCE_ID]: {
+      type: "raster" as const,
+      tiles: [ESRI_WORLD_IMAGERY_TILES],
+      tileSize: 256,
+      maxzoom: SATELLITE_MAX_ZOOM,
+      attribution: "Esri, Maxar, Earthstar Geographics",
+    },
+  };
+  const existingLayers = (style.layers ?? []).filter((l) => l.id !== SATELLITE_LAYER_ID);
+  const satLayer: LayerSpecification = {
+    id: SATELLITE_LAYER_ID,
+    type: "raster",
+    source: SATELLITE_SOURCE_ID,
+    layout: {
+      visibility: isSat ? "visible" : "none",
+    },
+    paint: {
+      "raster-opacity": 1,
+      "raster-fade-duration": 80,
+    },
+  };
+  const firstNonBgIdx = existingLayers.findIndex((l) => l.type !== "background");
+  const nextLayers =
+    firstNonBgIdx === -1
+      ? [...existingLayers, satLayer]
+      : [
+          ...existingLayers.slice(0, firstNonBgIdx),
+          satLayer,
+          ...existingLayers.slice(firstNonBgIdx),
+        ];
+
+  return {
+    ...style,
+    sources: nextSources,
+    layers: nextLayers,
+  };
+}
+
+/**
+ * Merges downloaded vector basemap sources & layers into an already-rendered
+ * instant-boot map without calling `setStyle`, keeping satellite tiles & 3D
+ * fleet layers flicker-free.
+ */
+export function mergeVectorBasemapIntoMap(
+  map: MapLibreMap,
+  vectorStyle: StyleSpecification,
+): boolean {
+  try {
+    const sources = vectorStyle.sources ?? {};
+    for (const [sourceId, sourceDef] of Object.entries(sources)) {
+      if (sourceId.startsWith("cargo-") || map.getSource(sourceId)) continue;
+      map.addSource(sourceId, sourceDef);
+    }
+
+    const baseBeforeId = [
+      BUILDINGS_AO_LAYER_ID,
+      OSM_BUILDINGS_3D_LAYER_ID,
+      OVERTURE_BUILDINGS_SHADOW_LAYER_ID,
+      BUILDINGS_3D_LAYER_ID,
+      "cargo-route-casing",
+      "cargo-fleet-3d",
+    ].find((id) => Boolean(map.getLayer(id)));
+
+    const symbolBeforeId = ["cargo-env-landmarks", "cargo-env-landmarks-labels"].find((id) =>
+      Boolean(map.getLayer(id)),
+    );
+
+    for (const layer of vectorStyle.layers ?? []) {
+      if (
+        layer.id.startsWith("cargo-") ||
+        layer.type === "background" ||
+        layer.type === "fill-extrusion" ||
+        map.getLayer(layer.id)
+      ) {
+        continue;
+      }
+
+      if (layer.type === "symbol") {
+        const layout = (layer.layout ?? {}) as Record<string, unknown>;
+        // Skip sprite icon shields when operating without external sprite sheet
+        if (!layout["text-field"] || layout["icon-image"]) continue;
+        try {
+          map.addLayer(layer, symbolBeforeId);
+        } catch {
+          // Ignore incompatible symbol layer definitions
+        }
+        continue;
+      }
+
+      try {
+        map.addLayer(layer, baseBeforeId);
+      } catch {
+        // Ignore incompatible basemap layer definitions
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Mounts real OSM 3D extrusions (from z12+) AND Overture Maps z14 `building` /
  * `building_part` extrusions with ground ambient-occlusion shadow and solid sunlit
  * architectural facades. (Note: never wrap `["get", ...]` in `["to-number", ...]`
  * inside `coalesce`, because MapLibre converts `null` to `0` and flattens heights!)
  */
-export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
+export function apply3dBuildingsLayer(
+  map: MapLibreMap,
+  visible = true,
+  options?: { includeOverture?: boolean },
+): void {
+  const includeOverture = options?.includeOverture ?? true;
   try {
     ensurePmtilesProtocol();
     registerBuildingFacadeTextures(map);
@@ -372,16 +535,21 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
       }
     }
 
-    // 2. Overture z14 building & building_part footprints across all 4 Ethiopian cities
-    if (!map.getSource(OVERTURE_BUILDINGS_SOURCE_ID)) {
-      map.addSource(OVERTURE_BUILDINGS_SOURCE_ID, {
-        type: "vector",
-        url: `pmtiles://${OVERTURE_BUILDINGS_PMTILES}`,
-        minzoom: 14,
-        maxzoom: 14,
-        attribution: "Overture Maps Foundation",
-      });
-    }
+    // 2. Overture z14 building & building_part footprints (staggered on cold boot for instant first paint)
+    if (includeOverture) {
+      const overtureBeforeId = map.getLayer(SCULPTED_ROOFS_LAYER_ID)
+        ? SCULPTED_ROOFS_LAYER_ID
+        : beforeId;
+
+      if (!map.getSource(OVERTURE_BUILDINGS_SOURCE_ID)) {
+        map.addSource(OVERTURE_BUILDINGS_SOURCE_ID, {
+          type: "vector",
+          url: `pmtiles://${OVERTURE_BUILDINGS_PMTILES}`,
+          minzoom: 14,
+          maxzoom: 14,
+          attribution: "Overture Maps Foundation",
+        });
+      }
 
     const overtureWallHeightExpr = [
       "interpolate",
@@ -421,7 +589,7 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
             "fill-translate-anchor": "viewport",
           },
         },
-        beforeId,
+        overtureBeforeId ?? beforeId,
       );
     }
 
@@ -450,7 +618,7 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
             "fill-extrusion-vertical-gradient": true,
           },
         },
-        beforeId,
+        overtureBeforeId ?? beforeId,
       );
     }
 
@@ -475,7 +643,7 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
             "fill-extrusion-vertical-gradient": true,
           },
         },
-        beforeId,
+        overtureBeforeId ?? beforeId,
       );
     }
 
@@ -505,7 +673,7 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
             "fill-extrusion-vertical-gradient": true,
           },
         },
-        beforeId,
+        overtureBeforeId ?? beforeId,
       );
     }
 
@@ -530,7 +698,7 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
             "fill-extrusion-vertical-gradient": true,
           },
         },
-        beforeId,
+        overtureBeforeId ?? beforeId,
       );
     }
 
@@ -575,8 +743,9 @@ export function apply3dBuildingsLayer(map: MapLibreMap, visible = true): void {
             "fill-extrusion-vertical-gradient": false,
           },
         },
-        beforeId,
+        overtureBeforeId ?? beforeId,
       );
+    }
     }
 
     // 3. Sculpted real-building eaves, hipped roofs, cornices, hollow parapets & penthouses
@@ -998,19 +1167,19 @@ export function applyMapLanguage(map: MapLibreMap, locale: Locale): void {
   ] =
     locale === "am"
       ? [
-        "coalesce",
-        ["get", "name:am"],
-        ["get", "name:nonlatin"],
-        ["get", "name"],
-        ["get", "name:en"],
-      ]
+          "coalesce",
+          ["get", "name:am"],
+          ["get", "name:nonlatin"],
+          ["get", "name"],
+          ["get", "name:en"],
+        ]
       : [
-        "coalesce",
-        ["get", "name:en"],
-        ["get", "name_en"],
-        ["get", "name:latin"],
-        ["get", "name"],
-      ];
+          "coalesce",
+          ["get", "name:en"],
+          ["get", "name_en"],
+          ["get", "name:latin"],
+          ["get", "name"],
+        ];
 
   for (const layer of layers) {
     if (layer.type !== "symbol") continue;

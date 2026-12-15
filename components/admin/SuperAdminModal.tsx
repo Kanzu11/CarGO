@@ -29,6 +29,8 @@ export function SuperAdminModal() {
   const adminModalOpen = useFleetStore((s) => s.adminModalOpen);
   const setAdminModalOpen = useFleetStore((s) => s.setAdminModalOpen);
   const cityId = useFleetStore((s) => s.cityId);
+  const mode = useFleetStore((s) => s.mode);
+  const setMode = useFleetStore((s) => s.setMode);
   const vehicles = useFleetStore((s) => s.vehicles);
   const trips = useFleetStore((s) => s.trips);
   const trafficEnabled = useFleetStore((s) => s.trafficEnabled);
@@ -95,6 +97,32 @@ export function SuperAdminModal() {
         </div>
 
         <div className="mt-3 space-y-4">
+          {/* 0. Super Admin View As Switcher (Rider / Driver) */}
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+              {s.viewAsLabel}
+            </p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(["rider", "driver"] as const).map((targetMode) => {
+                const active = mode === targetMode;
+                return (
+                  <button
+                    key={targetMode}
+                    type="button"
+                    onClick={() => setMode(targetMode)}
+                    className={
+                      active
+                        ? "h-8 rounded-xl bg-brand px-2 text-[12px] font-semibold text-white"
+                        : "h-8 rounded-xl border border-black/10 bg-white/75 px-2 text-[12px] font-medium text-ink hover:bg-white"
+                    }
+                  >
+                    {targetMode === "rider" ? s.rider : s.driver}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* 1. Dynamic Fare Multiplier */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">

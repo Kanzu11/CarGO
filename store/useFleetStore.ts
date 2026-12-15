@@ -1,6 +1,16 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { buildAuthUser, type AuthUser } from "@/lib/auth";
+import {
+  buildAuthUser,
+  canSimulateTraffic,
+  resolveAppModeForUser,
+  resolveSignInOptions,
+  saveRegisteredAccount,
+  toPlayerDriverProfile,
+  type AuthProvider,
+  type AuthSignupOptions,
+  type AuthUser,
+} from "@/lib/auth";
 import { CITIES, DEFAULT_CITY_ID, detectNearestSupportedCity, findNearestPlace } from "@/lib/cities";
 import { lockedFare } from "@/lib/fare";
 import { haversineMeters } from "@/lib/geo";
@@ -183,9 +193,11 @@ export interface FleetStoreState {
   // Auth & Super Admin actions
   openAuthModal: (pendingRideOrder?: boolean) => void;
   closeAuthModal: () => void;
-  signInWithEmail: (email: string, name?: string) => AuthUser;
-  signInWithGoogle: (email: string, name?: string) => AuthUser;
+  signInWithEmail: (email: string, name?: string, options?: AuthSignupOptions) => AuthUser;
+  signInWithGoogle: (email: string, name?: string, options?: AuthSignupOptions) => AuthUser;
   signOut: () => void;
+  /** Pushes the signed-in driver's registered vehicle to the fleet engine. */
+  syncDriverProfile: () => void;
   setAdminModalOpen: (open: boolean) => void;
   adminSetFareMultiplier: (multiplier: number) => boolean;
   adminSetAnnouncement: (text: string | null) => boolean;
@@ -285,7 +297,7 @@ export const useFleetStore = create<FleetStoreState>()(
       },
 
       setMode: (mode) => {
-        set({ mode });
+        set({ mode: resolveAppModeForUser(get().authUser, mode) });
       },
 
       setMap3dEnabled: (enabled) => {
@@ -718,6 +730,7 @@ export const useFleetStore = create<FleetStoreState>()(
       },
 
       setTrafficEnabled: (enabled) => {
+        if (!canSimulateTraffic(get().authUser)) return;
         set({ trafficEnabled: enabled });
         transportSendRef?.({ type: "sim.traffic", enabled });
         toast(enabled ? "Traffic simulation resumed" : "Traffic simulation paused", {
@@ -913,59 +926,32 @@ export const useFleetStore = create<FleetStoreState>()(
         });
       },
 
-      signInWithEmail: (email, name) => {
-        const user = buildAuthUser(email, "email", name);
-        const shouldOrder = get().pendingRideOrderAfterAuth;
-        set({
-          authUser: user,
-          authModalOpen: false,
-          pendingRideOrderAfterAuth: false,
-        });
-        toast(
-          user.role === "super_admin"
-            ? `Signed in as Super Admin (${user.email})`
-            : `Signed in as ${user.name}`,
-          {
-            description: user.role === "super_admin" ? "Full Super Admin controls unlocked" : undefined,
-            tone: "live",
-          },
-        );
-        if (shouldOrder) {
-          get().confirmRiderBooking();
-        }
-        return user;
-      },
+      signInWithEmail: (email, name, options) => completeSignIn(email, "email", name, options),
 
-      signInWithGoogle: (email, name) => {
-        const user = buildAuthUser(email, "google", name);
-        const shouldOrder = get().pendingRideOrderAfterAuth;
-        set({
-          authUser: user,
-          authModalOpen: false,
-          pendingRideOrderAfterAuth: false,
-        });
-        toast(
-          user.role === "super_admin"
-            ? `Google OAuth · Super Admin (${user.email})`
-            : `Signed in via Google (${user.email})`,
-          {
-            description: user.role === "super_admin" ? "Full Super Admin controls unlocked" : undefined,
-            tone: "live",
-          },
-        );
-        if (shouldOrder) {
-          get().confirmRiderBooking();
-        }
-        return user;
-      },
+      signInWithGoogle: (email, name, options) => completeSignIn(email, "google", name, options),
 
       signOut: () => {
+        const wasOnline = get().driverOnline;
         set({
           authUser: null,
           adminModalOpen: false,
           pendingRideOrderAfterAuth: false,
+          mode: "rider",
+          driverOnline: false,
+          driverOffer: null,
         });
+        if (wasOnline) {
+          transportSendRef?.({ type: "driver.online", online: false });
+        }
+        transportSendRef?.({ type: "driver.profile", profile: null });
         toast("Signed out of CarGo", { tone: "neutral" });
+      },
+
+      syncDriverProfile: () => {
+        transportSendRef?.({
+          type: "driver.profile",
+          profile: toPlayerDriverProfile(get().authUser),
+        });
       },
 
       setAdminModalOpen: (open) => {
@@ -1022,6 +1008,11 @@ export const useFleetStore = create<FleetStoreState>()(
       name: "cargo-fleet-storage-v5",
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
+      merge: (persisted, current) => {
+        const merged = { ...current, ...(persisted as Partial<FleetStoreState> | undefined) };
+        merged.mode = resolveAppModeForUser(merged.authUser, merged.mode);
+        return merged;
+      },
       partialize: (state) => ({
         cityId: state.cityId,
         locale: state.locale,
@@ -1044,3 +1035,53 @@ export const useFleetStore = create<FleetStoreState>()(
     },
   ),
 );
+
+/**
+ * Shared Email / Google sign-in finalizer: restores registered roles, locks the
+ * app mode to the account role (drivers -> Driver view, riders -> Rider view),
+ * syncs the driver's registered vehicle to the fleet engine, and resumes any
+ * pending ride order for riders.
+ */
+function completeSignIn(
+  email: string,
+  provider: AuthProvider,
+  displayName?: string,
+  explicitOptions?: AuthSignupOptions,
+): AuthUser {
+  const { name, options } = resolveSignInOptions(email, displayName, explicitOptions);
+  const user = buildAuthUser(email, provider, name, options);
+  const state = useFleetStore.getState();
+  const shouldOrder = state.pendingRideOrderAfterAuth && user.role !== "driver";
+  const nextMode = resolveAppModeForUser(user, user.role === "super_admin" ? state.mode : "rider");
+
+  saveRegisteredAccount(user);
+  useFleetStore.setState({
+    authUser: user,
+    authModalOpen: false,
+    pendingRideOrderAfterAuth: false,
+    mode: nextMode,
+  });
+  transportSendRef?.({ type: "driver.profile", profile: toPlayerDriverProfile(user) });
+
+  const via = provider === "google" ? "Google" : "Email";
+  if (user.role === "super_admin") {
+    toast(`Signed in as Super Admin (${user.email})`, {
+      description: "Traffic simulation & Rider/Driver view switching unlocked",
+      tone: "live",
+    });
+  } else if (user.role === "driver") {
+    toast(`Welcome, ${user.name}`, {
+      description: user.vehicle
+        ? `Driver · ${user.vehicle.model} · ${user.vehicle.plate}`
+        : `Driver account via ${via}`,
+      tone: "live",
+    });
+  } else {
+    toast(`Signed in as ${user.name}`, { description: `Rider account via ${via}`, tone: "live" });
+  }
+
+  if (shouldOrder) {
+    useFleetStore.getState().confirmRiderBooking();
+  }
+  return user;
+}

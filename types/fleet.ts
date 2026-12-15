@@ -104,6 +104,17 @@ export interface Vehicle {
   tripId?: string;
   flagged?: boolean;
   isPlayerDriver?: boolean;
+  /** Make/model label for the signed-in driver's own registered vehicle. */
+  vehicleLabel?: string;
+}
+
+/** Registered vehicle & identity of the signed-in driver, applied to their own fleet unit. */
+export interface PlayerDriverProfile {
+  name: string;
+  phone?: string;
+  tier: Tier;
+  plate: string;
+  vehicleLabel: string;
 }
 
 /**
@@ -299,4 +310,8 @@ export type ClientMessage =
     }
   | {
       type: "admin.clear_alerts";
+    }
+  | {
+      type: "driver.profile";
+      profile: PlayerDriverProfile | null;
     };

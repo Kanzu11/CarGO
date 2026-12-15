@@ -36,6 +36,8 @@ export function useFleetConnection(): void {
       (serverMsg) => useFleetStore.getState().applyServerMessage(serverMsg),
       (status) => useFleetStore.getState().setConnStatus(status),
     );
+    // Apply a returning driver's registered vehicle to their own fleet unit
+    useFleetStore.getState().syncDriverProfile();
 
     return () => {
       useFleetStore.getState().bindTransportSend(null);

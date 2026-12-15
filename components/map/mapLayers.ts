@@ -281,7 +281,7 @@ export function ensureCargoLayers(
         minzoom: 11.5,
         layout: {
           visibility: is3d ? "visible" : "none",
-          "fill-extrusion-rounded-corner-distance": 0.12,
+          "fill-extrusion-rounded-corner-distance": 0.18,
         },
         paint: {
           "fill-extrusion-color": ["get", "color"],

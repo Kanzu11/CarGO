@@ -16,7 +16,7 @@ import type { AppMode, CityId } from "@/types/fleet";
 /**
  * Compact floating iPhone Liquid Glass navbar for `/`.
  * Left: CarGo mark + custom Liquid Glass City selector.
- * Right: Rider | Driver switch + EN/አማ toggle + Super Admin (exclusive) + Account / Sign in.
+ * Right: Rider | Driver switch (Super Admin only) + EN/አማ toggle + Super Admin + Account / Sign in.
  */
 export function TopBar() {
   const cityId = useFleetStore((s) => s.cityId);
@@ -77,14 +77,20 @@ export function TopBar() {
               <div className="liquid-glass-pill inline-flex h-8 w-[104px] rounded-xl" />
             }
           >
-            <Segmented<AppMode>
-              label="App mode"
-              size="sm"
-              value={mode}
-              onChange={setMode}
-              options={modeOptions}
-              className="border-0 bg-white/55"
-            />
+            {authUser?.role === "super_admin" ? (
+              <Segmented<AppMode>
+                label="App mode"
+                size="sm"
+                value={mode}
+                onChange={setMode}
+                options={modeOptions}
+                className="border-0 bg-white/55"
+              />
+            ) : authUser?.role === "driver" ? (
+              <span className="liquid-glass-pill inline-flex h-8 items-center rounded-xl px-2.5 text-[12px] font-semibold text-live">
+                {s.driver}
+              </span>
+            ) : null}
           </HydrationGate>
 
           <LocaleToggle className="liquid-glass-pill h-8 rounded-xl border-0" />

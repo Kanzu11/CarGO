@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   buildAuthUser,
+  canSimulateTraffic,
+  canSwitchAppMode,
   isSuperAdminEmail,
   isValidEmail,
+  resolveAppModeForUser,
   SUPER_ADMIN_EMAIL,
+  validateDriverSignup,
 } from "@/lib/auth";
 import { CITIES } from "@/lib/cities";
 import { lockedFare, quoteAllTiers } from "@/lib/fare";
@@ -130,5 +134,83 @@ describe("Auth, Google/Email login, Super Admin (kanzedinakmel0@gmail.com) & Tar
 
     const quotes = quoteAllTiers(4.5, 1.25);
     expect(quotes.bajaj.fareEtb).toBeGreaterThanOrEqual(lockedFare("bajaj", 4.5, 1));
+  });
+
+  it("enforces Super-Admin-only traffic/view switching and separate Rider vs Driver vehicle signup", () => {
+    const sim = new FleetSimulator("addis");
+    useFleetStore.getState().bindTransportSend((msg) => sim.handleClientMessage(msg, 1_700_000_000_000));
+    const unsub = sim.subscribe((msg) => useFleetStore.getState().applyServerMessage(msg));
+
+    // Guests cannot toggle driver mode or pause traffic simulation
+    useFleetStore.getState().setMode("driver");
+    expect(useFleetStore.getState().mode).toBe("rider");
+    useFleetStore.getState().setTrafficEnabled(false);
+    expect(useFleetStore.getState().trafficEnabled).toBe(true);
+    expect(canSwitchAppMode(null)).toBe(false);
+    expect(canSimulateTraffic(null)).toBe(false);
+
+    // Driver signup validates car & license info and locks driver view + fleet unit
+    expect(
+      validateDriverSignup(
+        {
+          tier: "economy",
+          model: "Toyota Corolla",
+          year: 2018,
+          color: "Blue & White",
+          plate: "abc",
+          licenseNumber: "AA-DL-1234",
+        },
+        "0911223344",
+      ),
+    ).toBe("plate");
+
+    const driverUser = useFleetStore.getState().signInWithEmail("bekele@cargo.et", "Bekele Tadesse", {
+      role: "driver",
+      phone: "0911223344",
+      vehicle: {
+        tier: "minivan",
+        model: "Toyota HiAce",
+        year: 2019,
+        color: "Blue & White",
+        plate: "3-A 55219",
+        licenseNumber: "OR-DL-55219",
+      },
+    });
+
+    expect(driverUser.role).toBe("driver");
+    expect(driverUser.vehicle?.plate).toBe("3-A 55219");
+    expect(useFleetStore.getState().mode).toBe("driver");
+    // Drivers cannot switch into rider booking or pause traffic
+    useFleetStore.getState().setMode("rider");
+    expect(useFleetStore.getState().mode).toBe("driver");
+    useFleetStore.getState().setTrafficEnabled(false);
+    expect(useFleetStore.getState().trafficEnabled).toBe(true);
+
+    const playerUnit = sim.getSnapshot().vehicles.find((v) => v.isPlayerDriver);
+    expect(playerUnit?.tier).toBe("minivan");
+    expect(playerUnit?.plate).toBe("3-A 55219");
+    expect(playerUnit?.driver.name).toBe("Bekele Tadesse");
+    expect(playerUnit?.vehicleLabel).toBe("Toyota HiAce · 2019 · Blue & White");
+
+    // Sign out resets mode & vehicle, and signing back in restores Driver registration automatically
+    useFleetStore.getState().signOut();
+    expect(useFleetStore.getState().mode).toBe("rider");
+    const returningDriver = useFleetStore.getState().signInWithEmail("bekele@cargo.et");
+    expect(returningDriver.role).toBe("driver");
+    expect(useFleetStore.getState().mode).toBe("driver");
+
+    // Super Admin exclusively unlocks view switching + traffic toggle
+    const adminUser = useFleetStore.getState().signInWithGoogle(SUPER_ADMIN_EMAIL);
+    expect(canSwitchAppMode(adminUser)).toBe(true);
+    expect(canSimulateTraffic(adminUser)).toBe(true);
+    expect(resolveAppModeForUser(adminUser, "driver")).toBe("driver");
+    useFleetStore.getState().setMode("driver");
+    expect(useFleetStore.getState().mode).toBe("driver");
+    useFleetStore.getState().setMode("rider");
+    expect(useFleetStore.getState().mode).toBe("rider");
+    useFleetStore.getState().setTrafficEnabled(false);
+    expect(useFleetStore.getState().trafficEnabled).toBe(false);
+
+    unsub();
   });
 });

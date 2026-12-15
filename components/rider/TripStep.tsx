@@ -82,6 +82,7 @@ export interface TripStepProps {
  */
 export function TripStep({ trip }: TripStepProps) {
   const locale = useFleetStore((s) => s.locale);
+  const vehicles = useFleetStore((s) => s.vehicles);
   const cancelActiveRiderTrip = useFleetStore((s) => s.cancelActiveRiderTrip);
   const completeAndResetRiderTrip = useFleetStore((s) => s.completeAndResetRiderTrip);
   const sendRiderQuickNote = useFleetStore((s) => s.sendRiderQuickNote);
@@ -95,6 +96,10 @@ export function TripStep({ trip }: TripStepProps) {
   const info = describePhase(trip, locale);
   const canCancel = trip.phase !== "IN_PROGRESS";
   const tierName = localizeTier(trip.tier, locale).name;
+  const assignedVehicle = trip.vehicleId
+    ? vehicles.find((v) => v.id === trip.vehicleId)
+    : undefined;
+  const vehicleSubLabel = assignedVehicle?.vehicleLabel ?? tierName;
 
   const progressLabels: ReadonlyArray<{ phase: TripPhase; label: string }> = [
     { phase: "SEARCHING", label: s.stepMatch },
@@ -178,7 +183,7 @@ export function TripStep({ trip }: TripStepProps) {
                 <p className="num flex items-center gap-1 truncate text-[12px] text-muted">
                   <Icon icon={Star} size={12} className="shrink-0 fill-warn text-warn" />
                   <span className="font-medium text-ink">{trip.driver.rating.toFixed(2)}</span>
-                  <span className="truncate">· {tierName}</span>
+                  <span className="truncate">· {vehicleSubLabel}</span>
                 </p>
               </div>
             </div>
