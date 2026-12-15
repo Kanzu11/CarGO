@@ -29,12 +29,12 @@ export function lngLatToTileXY(coords: LngLat, zoom: number): { x: number; y: nu
 }
 
 /**
- * Generates the 3x3 Esri World Imagery satellite tile URLs at zoom 14 and 15 (18 tiles)
+ * Generates the 3x3 Esri World Imagery satellite tile URLs at zoom 13, 14 and 15 (27 tiles)
  * surrounding `coords` plus the vector style JSON endpoints for offline PWA pre-warming.
  */
 export function buildNearbyAreaTileUrls(
   coords: LngLat,
-  zooms: ReadonlyArray<number> = [14, 15],
+  zooms: ReadonlyArray<number> = [13, 14, 15],
 ): string[] {
   const urls: string[] = [OPENFREEMAP_POSITRON_STYLE, CARTO_POSITRON_STYLE];
 
@@ -81,6 +81,7 @@ export function warmNearbyMapArea(coords: LngLat): void {
 
   const urls = buildNearbyAreaTileUrls(coords);
 
+  // Stagger background tile pre-warming so active viewport map tiles load first
   window.setTimeout(() => {
     if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
       navigator.serviceWorker.controller.postMessage({ type: "WARM_URLS", urls });
@@ -105,5 +106,5 @@ export function warmNearbyMapArea(coords: LngLat): void {
         })
         .catch(() => undefined);
     }
-  }, 500);
+  }, 1500);
 }

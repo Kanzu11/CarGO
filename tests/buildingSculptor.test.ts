@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   buildHollowWallPolygon,
   DEFAULT_UNMEASURED_WALL_H,
+  isGeometryNearBounds,
   pointInRing,
   polygonSignedAreaAndCentroid,
   sculptBuildingBatch,
   sculptRealBuildingFeature,
+  SCULPTOR_BOUNDS_PAD_DEG,
   type RawBuildingInput,
 } from "@/components/map/buildingSculptor";
 import {
@@ -154,6 +156,15 @@ describe("real-footprint 3D architectural sculptor & facade textures", () => {
     const kinds = new Set(batch.features.map((f) => f.properties.kind));
     expect(kinds.has("mid-parapet")).toBe(true);
     expect(kinds.has("hipped-tier-1")).toBe(false);
+
+    // Wider ~500m perimeter pad includes buildings outside raw viewport edges
+    expect(SCULPTOR_BOUNDS_PAD_DEG).toBeGreaterThanOrEqual(0.004);
+    expect(
+      isGeometryNearBounds(
+        { type: "Polygon", coordinates: [RECT_RING] },
+        { west: 38.753, south: 9.03, east: 38.76, north: 9.04 },
+      ),
+    ).toBe(true);
   });
 
   it("builds a complete MapLibre facade pattern expression and emits zero fake trees or buildings", () => {

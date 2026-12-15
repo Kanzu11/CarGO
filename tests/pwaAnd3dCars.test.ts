@@ -19,10 +19,11 @@ describe("PWA nearby tile pre-warming, fast bounds culling & realistic 3D cars",
     expect(xy14.y).toBeLessThan(8500);
 
     const urls = buildNearbyAreaTileUrls(addis);
-    // 2 style URLs + 3x3 at z14 (9) + 3x3 at z15 (9) = 20 URLs
-    expect(urls).toHaveLength(20);
+    // 2 style URLs + 3x3 across z13, z14, z15 (27) = 29 URLs
+    expect(urls).toHaveLength(29);
     expect(urls[0]).toBe(OPENFREEMAP_POSITRON_STYLE);
     expect(urls[1]).toBe(CARTO_POSITRON_STYLE);
+    expect(urls.filter((u) => u.includes("World_Imagery/MapServer/tile/13/"))).toHaveLength(9);
     expect(urls.filter((u) => u.includes("World_Imagery/MapServer/tile/14/"))).toHaveLength(9);
     expect(urls.filter((u) => u.includes("World_Imagery/MapServer/tile/15/"))).toHaveLength(9);
   });
@@ -102,5 +103,22 @@ describe("PWA nearby tile pre-warming, fast bounds culling & realistic 3D cars",
     expect(fullFleet.features.length).toBeGreaterThanOrEqual(80);
     // 3 tires on Bajaj + 4 each on Economy, Minivan & Cargo = 15 rubber tires + 5 grilles = 20 #09090B parts + 15 alloy rims
     expect(fullFleet.features.filter((f) => f.properties?.color === "#CBD5E1").length).toBeGreaterThanOrEqual(15);
+
+    // Viewport culling skips offscreen unselected vehicles while keeping selected ones, and compact LOD uses fewer parts
+    const culled = buildFleet3dFeatureCollection(
+      [
+        { id: "B1", tier: "bajaj", status: "on_trip", position: [38.75, 9.03], bearing: 0, plate: "P1", selected: false },
+        { id: "OFF-SEL", tier: "economy", status: "idle", position: [39.27, 8.54], bearing: 45, plate: "P2", selected: true },
+        { id: "OFF-UNSEL", tier: "minivan", status: "idle", position: [39.27, 8.54], bearing: 180, plate: "P3", selected: false },
+      ],
+      15.5,
+      { bounds: { west: 38.74, south: 9.02, east: 38.76, north: 9.04 }, detail: "compact" },
+    );
+    const ids = new Set(culled.features.map((f) => f.properties?.id));
+    expect(ids.has("B1")).toBe(true);
+    expect(ids.has("OFF-SEL")).toBe(true);
+    expect(ids.has("OFF-UNSEL")).toBe(false);
+    // Compact unselected B1 emits 5 parts vs 14 in full LOD
+    expect(culled.features.filter((f) => f.properties?.id === "B1")).toHaveLength(5);
   });
 });

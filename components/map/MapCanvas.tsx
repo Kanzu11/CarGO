@@ -5,6 +5,7 @@ import {
   AttributionControl,
   LngLatBounds,
   Map as MapLibreMap,
+  setMaxParallelImageRequests,
   setWorkerUrl,
   type ErrorEvent,
   type MapMouseEvent,
@@ -168,6 +169,7 @@ export default function MapCanvas({
     lastCityRef.current = initialCity.id;
 
     setWorkerUrl(`${window.location.origin}/maplibre-gl-worker.mjs`);
+    setMaxParallelImageRequests(latestRef.current.perfTier === "lite" ? 6 : 12);
 
     const map = new MapLibreMap({
       container,
@@ -179,6 +181,8 @@ export default function MapCanvas({
       pitch: initial3d ? initialCity.pitch : 0,
       bearing: initial3d ? initialCity.bearing : 0,
       maxPitch: 68,
+      fadeDuration: 120,
+      maxTileCacheSize: 96,
       attributionControl: false,
       transformRequest: (url, resourceType) => ({
         url: resourceType === "Glyphs" ? rewriteCartoGlyphUrl(url) : url,

@@ -1,7 +1,7 @@
 const SHELL_CACHE = "cargo-shell-v1";
 const STATIC_CACHE = "cargo-static-v1";
 const TILE_CACHE = "cargo-map-tiles-v1";
-const MAX_TILE_ENTRIES = 500;
+const MAX_TILE_ENTRIES = 800;
 
 const SHELL_URLS = [
   "/",
