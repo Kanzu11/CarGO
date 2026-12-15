@@ -231,7 +231,7 @@ export default function MapCanvas({
       deferredTimer = window.setTimeout(() => {
         applyTerrainAndHillshade(map, is3d && tier === "full" && !blocked);
         scheduleSculptRefresh();
-      }, 350);
+      }, 500);
     };
 
     map.on("style.load", setupStyle);
@@ -330,7 +330,12 @@ export default function MapCanvas({
       ]);
     });
 
+    let lastHoverCheckTs = 0;
     map.on("mousemove", (event: MapMouseEvent) => {
+      const nowTs = performance.now();
+      if (nowTs - lastHoverCheckTs < 90) return;
+      lastHoverCheckTs = nowTs;
+
       const interactiveLayers = [
         FLEET_HIT_LAYER_ID,
         FLEET_SPRITES_LAYER_ID,
@@ -360,10 +365,11 @@ export default function MapCanvas({
     };
   }, [variant]);
 
-  // Keep 60fps interpolated vehicle layer running while mounted
+  // Keep smooth interpolated vehicle layer running while mounted
   useAnimatedFleetLayer({
     map: mapInstance,
     mapReady,
+    perfTier,
     onLowFps: downgradeToLite,
   });
 

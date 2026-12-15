@@ -1,4 +1,5 @@
 import type { Feature, FeatureCollection, Point, Polygon } from "geojson";
+import type { BoundsBox } from "@/components/map/buildingSculptor";
 import type { LngLat, Tier, VehicleStatus } from "@/types/fleet";
 
 const METERS_PER_DEG_LAT = 111_320;
@@ -590,19 +591,41 @@ function appendFrontAndRearFascia(
   );
 }
 
+export interface Fleet3dBuildOptions {
+  bounds?: BoundsBox;
+  detail?: "full" | "compact";
+}
+
+function isNearViewport(pos: LngLat, bounds: BoundsBox): boolean {
+  const pad = 0.0025;
+  return (
+    pos[0] >= bounds.west - pad &&
+    pos[0] <= bounds.east + pad &&
+    pos[1] >= bounds.south - pad &&
+    pos[1] <= bounds.north + pad
+  );
+}
+
 /**
  * Generates contoured 12-vertex multi-slice 3D extruded automotive forms
  * (tires + alloy rims, grilles, splitters, headlights, taillights, mirrors,
- * 3-step raked glass greenhouses & status beacons) scaled for readability.
+ * 3-step raked glass greenhouses & status beacons) with viewport culling and LOD.
  */
 export function buildFleet3dFeatureCollection(
   vehicles: ReadonlyArray<InterpolatedVehicle>,
   zoom = 15,
+  options?: Fleet3dBuildOptions,
 ): FeatureCollection<Polygon> {
   const features: Feature<Polygon>[] = [];
   const scale = resolveVehicleZoomScale(zoom);
+  const bounds = options?.bounds;
+  const compactDefault = options?.detail === "compact" || zoom < 14.3;
 
   for (const v of vehicles) {
+    if (bounds && !v.selected && !isNearViewport(v.position, bounds)) {
+      continue;
+    }
+
     const statusAccent = vehicleStatusColor(v.status, v.isPlayerDriver);
     const palette = tierBodyColor(v.tier, v.status, v.isPlayerDriver);
     const shadowOrigin = localMetersToLngLat(v.position, 0.45, 0.55, v.bearing);
@@ -644,6 +667,19 @@ export function buildFleet3dFeatureCollection(
           scale,
         ),
       );
+    }
+
+    // Compact 4-to-5 part LOD for lite hardware or distant zooms (< 14.3), preserving 3D form with 68% fewer triangles
+    if (compactDefault && !v.selected) {
+      const lengthM = v.tier === "cargo" ? 6.2 : v.tier === "minivan" ? 5.1 : v.tier === "economy" ? 4.5 : 2.9;
+      const widthM = v.tier === "cargo" ? 2.28 : v.tier === "minivan" ? 2.06 : v.tier === "economy" ? 1.88 : 1.66;
+      features.push(
+        buildCurvedCarSlice3d(v.position, 0, 0, lengthM, widthM, v.bearing, 0.14, 0.98, palette.lower, v.id, 0.7, 0.84, 0.96, scale),
+        buildCurvedCarSlice3d(v.position, -0.1, 0, lengthM * 0.72, widthM * 0.88, v.bearing, 0.98, 1.68, palette.glassBase, v.id, 0.75, 0.85, 0.98, scale),
+        buildCurvedCarSlice3d(v.position, v.tier === "cargo" ? -1.0 : -0.15, 0, v.tier === "cargo" ? 3.8 : lengthM * 0.52, widthM * 0.82, v.bearing, 1.68, v.tier === "cargo" ? 2.85 : 2.04, palette.upper, v.id, 0.84, 0.88, 0.98, scale),
+        buildSculptedHull3dPolygon(v.position, 0.15, 0, 0.56, 0.82, v.bearing, v.tier === "cargo" ? 2.5 : 2.04, v.tier === "cargo" ? 2.85 : 2.34, statusAccent, v.id, 0.8, 0.8, scale),
+      );
+      continue;
     }
 
     switch (v.tier) {

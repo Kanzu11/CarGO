@@ -109,7 +109,9 @@ export function ensureCargoLayers(
   is3d: boolean,
   styleMode: MapStyleMode = "satellite",
 ): void {
-  registerVehicleSprites(map);
+  if (!is3d) {
+    registerVehicleSprites(map);
+  }
   registerPinSprites(map);
   registerRouteArrowSprite(map);
 
@@ -351,11 +353,14 @@ export function ensureCargoLayers(
       source: PINS_POINTS_SOURCE_ID,
       paint: {
         "circle-radius": 14,
+        "circle-radius-transition": { duration: 220, delay: 0 },
         "circle-color": ["get", "color"],
         "circle-opacity": 0.25,
+        "circle-opacity-transition": { duration: 220, delay: 0 },
         "circle-stroke-color": "#FFFFFF",
         "circle-stroke-width": 1.8,
         "circle-stroke-opacity": 0.7,
+        "circle-stroke-opacity-transition": { duration: 220, delay: 0 },
       },
     });
   }
@@ -435,11 +440,14 @@ export function ensureCargoLayers(
       source: USER_DOT_SOURCE_ID,
       paint: {
         "circle-radius": 15,
+        "circle-radius-transition": { duration: 220, delay: 0 },
         "circle-color": "#0284C7",
         "circle-opacity": 0.28,
+        "circle-opacity-transition": { duration: 220, delay: 0 },
         "circle-stroke-color": "#FFFFFF",
         "circle-stroke-width": 2,
         "circle-stroke-opacity": 0.8,
+        "circle-stroke-opacity-transition": { duration: 220, delay: 0 },
       },
     });
   }
@@ -482,6 +490,9 @@ export function syncLandmarkLabelTheme(map: MapLibreMap, styleMode: MapStyleMode
 }
 
 export function syncFleetLayerMode(map: MapLibreMap, is3d: boolean): void {
+  if (!is3d) {
+    registerVehicleSprites(map);
+  }
   const vis3d = is3d ? "visible" : "none";
   const vis2d = is3d ? "none" : "visible";
   if (map.getLayer(PINS_3D_STEM_LAYER_ID)) {
